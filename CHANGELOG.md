@@ -4,6 +4,12 @@ All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the module uses
 [semantic versioning](https://semver.org/).
 
+## [3.5.1] - 2026-12-04
+
+### Changed
+
+- Dates of the opening hours exceptions follow the date format of the shop language when `m4p_core` 1.29.0 or later is enabled; without it they read day.month.
+
 ## [3.5.0] - 2026-11-25
 
 ### Added
