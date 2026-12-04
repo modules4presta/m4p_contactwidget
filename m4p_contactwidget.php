@@ -169,7 +169,7 @@ class M4p_ContactWidget extends Module
     {
         $this->name = 'm4p_contactwidget';
         $this->tab = 'front_office_features';
-        $this->version = '3.5.0';
+        $this->version = '3.5.1';
         $this->author = 'Modules4Presta';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -574,7 +574,7 @@ class M4p_ContactWidget extends Module
         $exceptions = [];
         foreach ($schedule->upcomingExceptions($now) as $date => $range) {
             $exceptions[] = [
-                'days' => (new DateTimeImmutable($date, $timezone))->format('j.m'),
+                'days' => class_exists('M4pCoreDates') ? M4pCoreDates::day(new DateTimeImmutable($date, $timezone)) : (new DateTimeImmutable($date, $timezone))->format('j.m'),
                 'hours' => $range ? $this->displayTime($range[0]) . '–' . $this->displayTime($range[1]) : '',
                 'today' => $date === $today,
             ];

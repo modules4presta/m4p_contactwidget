@@ -60,7 +60,7 @@ The rows live in one table that the module creates on install and drops on unins
 |---|---|
 | PrestaShop | 1.7.6 – 9.x |
 | PHP | 7.4+ |
-| Requirements | none – no external service, no captcha key, no icon font; with [`m4p_core`](https://github.com/modules4presta/m4p_core) enabled, the phone and the weekly hours of its sales department are used when set there |
+| Requirements | none – no external service, no captcha key, no icon font; with [`m4p_core`](https://github.com/modules4presta/m4p_core) enabled, the phone and the weekly hours of its sales department are used when set there, and the dates of the opening hours exceptions follow the date format of the shop language (optional, m4p_core 1.29.0 or later) |
 | Multistore | Supported – each shop has its own submissions, its own list and its own settings; a deleted shop takes its submissions with it |
 | Themes | Renders in `displayBeforeBodyClosingTag`; the widget positions itself and needs no theme changes |
 
