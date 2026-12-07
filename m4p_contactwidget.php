@@ -169,7 +169,7 @@ class M4p_ContactWidget extends Module
     {
         $this->name = 'm4p_contactwidget';
         $this->tab = 'front_office_features';
-        $this->version = '3.5.1';
+        $this->version = '3.5.2';
         $this->author = 'Modules4Presta';
         $this->need_instance = 0;
         $this->bootstrap = true;
