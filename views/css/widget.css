@@ -192,12 +192,14 @@
     cursor: pointer;
 }
 .m4p-contact-widget__close {
-    width: 36px;
-    height: 36px;
+    width: var(--tap, 44px);
+    height: var(--tap, 44px);
 }
 .m4p-contact-widget__bubble-close {
-    width: 28px;
-    height: 28px;
+    width: var(--tap, 44px);
+    height: var(--tap, 44px);
+    /* A full tap target that takes the room of a 28 px button inside the bubble padding. */
+    margin: -8px -10px -8px 0;
     border: 0;
 }
 .m4p-contact-widget__intro {

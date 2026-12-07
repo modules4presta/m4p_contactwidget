@@ -4,6 +4,13 @@ All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the module uses
 [semantic versioning](https://semver.org/).
 
+## [3.5.2] - 2026-12-07
+
+### Changed
+
+- The close buttons of the panel and of the bubble are full tap targets (44 px, or the `--tap` size of the theme);
+  the bubble keeps its size.
+
 ## [3.5.1] - 2026-12-04
 
 ### Changed
