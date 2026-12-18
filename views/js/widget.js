@@ -85,11 +85,12 @@
         var submit = form ? form.querySelector('[type="submit"]') : null;
         var done = root.querySelector('[data-m4p-contact-done]');
         var submitLabel = root.querySelector('[data-m4p-contact-submit]');
-        var badge = root.querySelector('[data-m4p-contact-badge]');
         var status = root.querySelector('[data-m4p-contact-status]');
         var note = root.querySelector('[data-m4p-contact-note]');
         var token = null;
         var schedule = null;
+        // The element that opened the panel: the floating button or a block on the page; focus returns to it.
+        var opener = null;
 
         try {
             schedule = JSON.parse(root.getAttribute('data-schedule') || 'null');
@@ -103,15 +104,18 @@
             }
             var current = scheduleStatus(schedule, Date.now());
             root.classList.toggle('is-available', current.open);
-            if (badge) {
+            // The badge of the panel and the status in the blocks on the page.
+            Array.prototype.forEach.call(document.querySelectorAll('[data-m4p-contact-badge]'), function (badge) {
                 badge.textContent = current.badge;
                 badge.classList.toggle('is-open', current.open);
-            }
+            });
             if (status) {
                 status.textContent = current.button;
                 status.hidden = current.button === '';
             }
-            toggle.setAttribute('aria-label', toggle.getAttribute('data-label') + (current.button ? ', ' + current.button : ''));
+            if (toggle) {
+                toggle.setAttribute('aria-label', toggle.getAttribute('data-label') + (current.button ? ', ' + current.button : ''));
+            }
             if (note) {
                 note.textContent = note.getAttribute(current.open ? 'data-open' : 'data-closed');
             }
@@ -121,7 +125,7 @@
         window.setInterval(refreshStatus, STATUS_EVERY);
 
         // The button steps aside (hides) while it would cover one of the listed elements, e.g. slider controls.
-        var avoid = root.getAttribute('data-avoid');
+        var avoid = toggle ? root.getAttribute('data-avoid') : null;
         var avoidFrame = 0;
         function stepAside() {
             avoidFrame = 0;
@@ -180,27 +184,47 @@
             markSeenThisSession(BUBBLE_KEY);
         }
 
-        function open() {
+        function setExpanded(value) {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-m4p-contact-open], [data-m4p-contact-toggle]'), function (trigger) {
+                trigger.setAttribute('aria-expanded', value && trigger === opener ? 'true' : 'false');
+            });
+        }
+
+        // mode 'form': the field of the call-back form takes the focus instead of the heading.
+        function open(trigger, mode) {
             if (!root.getAttribute('data-cta-trigger')) {
                 root.setAttribute('data-cta-trigger', 'click');
             }
+            opener = trigger || toggle;
             hideBubble();
             refreshStatus();
             panel.hidden = false;
             root.classList.add('is-open');
-            toggle.setAttribute('aria-expanded', 'true');
-            panel.querySelector('#m4p-contact-title').setAttribute('tabindex', '-1');
-            panel.querySelector('#m4p-contact-title').focus();
+            setExpanded(true);
+            var heading = panel.querySelector('#m4p-contact-title');
+            heading.setAttribute('tabindex', '-1');
+            if (mode === 'form' && input && form && !form.hidden) {
+                input.focus();
+            } else {
+                heading.focus();
+            }
         }
 
         function close(returnFocus) {
             panel.hidden = true;
             root.classList.remove('is-open');
-            toggle.setAttribute('aria-expanded', 'false');
-            if (returnFocus) {
-                toggle.focus();
+            setExpanded(false);
+            if (returnFocus && opener && opener.offsetParent !== null) {
+                opener.focus();
             }
+            opener = null;
         }
+
+        window.m4pContactWidget = {
+            open: function (mode) {
+                open(null, mode);
+            },
+        };
 
         // where: 'value' or 'consent' for a field error under that control, 'form' for a message under the form.
         function showError(message, where) {
@@ -223,13 +247,15 @@
             form.elements.consent.removeAttribute('aria-invalid');
         }
 
-        toggle.addEventListener('click', function () {
-            if (panel.hidden) {
-                open();
-            } else {
-                close(false);
-            }
-        });
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                if (panel.hidden) {
+                    open(toggle);
+                } else {
+                    close(false);
+                }
+            });
+        }
 
         root.addEventListener('click', function (e) {
             if (e.target.closest('[data-m4p-contact-close]')) {
@@ -237,7 +263,7 @@
             } else if (e.target.closest('[data-m4p-contact-bubble-close]')) {
                 hideBubble();
             } else if (bubble && e.target.closest('[data-m4p-contact-bubble]')) {
-                open();
+                open(toggle);
             }
         });
 
@@ -254,7 +280,7 @@
             if (e.key === 'Tab') {
                 var items = Array.prototype.filter.call(panel.querySelectorAll(FOCUSABLE), function (item) {
                     return item.offsetParent !== null;
-                }).concat(window.getComputedStyle(toggle).visibility === 'hidden' ? [] : [toggle]);
+                }).concat(toggle && toggle.offsetParent !== null && window.getComputedStyle(toggle).visibility !== 'hidden' ? [toggle] : []);
                 var first = items[0];
                 var last = items[items.length - 1];
                 var inside = items.indexOf(document.activeElement) !== -1;
@@ -268,7 +294,19 @@
             }
         });
 
+        // A block on the page opens the panel; a click anywhere else outside the widget closes it.
         document.addEventListener('click', function (e) {
+            var trigger = e.target.closest('[data-m4p-contact-open]');
+            if (trigger) {
+                e.preventDefault();
+                if (!panel.hidden && opener === trigger) {
+                    close(true);
+                } else {
+                    open(trigger, trigger.getAttribute('data-m4p-contact-open'));
+                }
+
+                return;
+            }
             if (!panel.hidden && !root.contains(e.target)) {
                 close(false);
             }
@@ -320,6 +358,9 @@
 
                 var data = new FormData(form);
                 data.append('page_url', window.location.href);
+                if (root.getAttribute('data-id-product')) {
+                    data.append('id_product', root.getAttribute('data-id-product'));
+                }
                 submit.disabled = true;
 
                 fetchToken()
@@ -356,7 +397,7 @@
         // The bubble waits until the visitor has scrolled past the first screen, so it neither covers the page
         // opening nor shows during a Lighthouse run. data-cta-trigger tells an analytics script why the widget is
         // on screen.
-        if (bubble && !seenThisSession(BUBBLE_KEY)) {
+        if (bubble && toggle && !seenThisSession(BUBBLE_KEY)) {
             var onScroll = function () {
                 if (window.scrollY < window.innerHeight) {
                     return;

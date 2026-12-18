@@ -7,9 +7,9 @@
  *}
 {strip}
 {$m4pSchedule = $m4p_contact.schedule}
-<div class="m4p-contact-widget{if $m4pSchedule} has-status{if $m4pSchedule.status.open} is-available{/if}{/if}" id="m4p-contact-widget" data-cta-placement="widget" data-cta-kind="widget" data-url="{$m4p_contact.submit_url|escape:'html':'UTF-8'}" data-error-phone="{l s='Enter a valid phone number.' d='Modules.M4pcontactwidget.Shop'}" data-error-email="{l s='Enter a valid e-mail address.' d='Modules.M4pcontactwidget.Shop'}" data-error-consent="{l s='Tick the consent to the processing of your data.' d='Modules.M4pcontactwidget.Shop'}" data-error-request="{l s='Connection error. Please try again.' d='Modules.M4pcontactwidget.Shop'}"{if $m4pSchedule} data-schedule="{$m4pSchedule.script|json_encode|escape:'html':'UTF-8'}"{/if}{if $m4p_contact.avoid} data-avoid="{$m4p_contact.avoid|escape:'html':'UTF-8'}"{/if}{if $m4p_contact.offset_mobile} style="--m4p-contact-offset-mobile: {$m4p_contact.offset_mobile|intval}px"{/if}>
+<div class="m4p-contact-widget{if !$m4p_contact.fab} m4p-contact-widget--panel-only{/if}{if $m4pSchedule} has-status{if $m4pSchedule.status.open} is-available{/if}{/if}" id="m4p-contact-widget" data-cta-placement="widget" data-cta-kind="widget" data-url="{$m4p_contact.submit_url|escape:'html':'UTF-8'}" data-error-phone="{l s='Enter a valid phone number.' d='Modules.M4pcontactwidget.Shop'}" data-error-email="{l s='Enter a valid e-mail address.' d='Modules.M4pcontactwidget.Shop'}" data-error-consent="{l s='Tick the consent to the processing of your data.' d='Modules.M4pcontactwidget.Shop'}" data-error-request="{l s='Connection error. Please try again.' d='Modules.M4pcontactwidget.Shop'}"{if $m4pSchedule} data-schedule="{$m4pSchedule.script|json_encode|escape:'html':'UTF-8'}"{/if}{if $m4p_contact.avoid} data-avoid="{$m4p_contact.avoid|escape:'html':'UTF-8'}"{/if}{if $m4p_contact.id_product} data-id-product="{$m4p_contact.id_product|intval}"{/if}>
 
-  {if $m4p_contact.bubble}
+  {if $m4p_contact.bubble && $m4p_contact.fab}
     <div class="m4p-contact-widget__bubble" data-m4p-contact-bubble hidden>
       <p class="m4p-contact-widget__bubble-text">{$m4p_contact.bubble|escape:'html':'UTF-8'}</p>
       <button type="button" class="m4p-contact-widget__bubble-close" data-m4p-contact-bubble-close data-cta-dismiss title="{l s='Close' d='Modules.M4pcontactwidget.Shop'}" aria-label="{l s='Close' d='Modules.M4pcontactwidget.Shop'}">{$m4p_contact.icons.xmark nofilter}</button>
@@ -157,6 +157,7 @@
     </div>
   </section>
 
+  {if $m4p_contact.fab}
   <button type="button" class="m4p-contact-widget__fab" data-m4p-contact-toggle aria-expanded="false" aria-controls="m4p-contact-panel" data-label="{$m4p_contact.label|escape:'html':'UTF-8'}" aria-label="{$m4p_contact.label|escape:'html':'UTF-8'}{if $m4pSchedule && $m4pSchedule.status.button && $m4p_contact.fab_status}, {$m4pSchedule.status.button|escape:'html':'UTF-8'}{/if}">
     {if $m4pSchedule && $m4p_contact.fab_status}<span class="m4p-contact-widget__dot" aria-hidden="true"></span>{/if}
     <span class="m4p-contact-widget__fab-icon m4p-contact-widget__fab-icon--open">{$m4p_contact.icons.phone nofilter}</span>
@@ -166,5 +167,6 @@
       <span class="m4p-contact-widget__fab-status" aria-hidden="true" data-m4p-contact-status>{$m4pSchedule.status.button|escape:'html':'UTF-8'}</span>
     {/if}
   </button>
+  {/if}
 </div>
 {/strip}

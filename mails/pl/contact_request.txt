@@ -3,5 +3,6 @@ Nowe zgłoszenie z widgetu kontaktowego
 Kanał: {channel}
 Kontakt: {contact_value}
 Strona: {page_url}
+Produkt: {product_name}
 Data: {date_add}
 IP: {ip_address}
