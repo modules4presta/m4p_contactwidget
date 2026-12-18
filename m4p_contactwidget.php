@@ -15,13 +15,17 @@ if (!defined('_PS_VERSION_')) {
 }
 
 require_once __DIR__ . '/classes/M4pContactSchedule.php';
+require_once __DIR__ . '/classes/M4pContactPositions.php';
+
+use PrestaShop\PrestaShop\Core\Module\WidgetInterface;
 
 /**
  * Floating contact widget in the corner of the shop: a labelled button with the desk's open/closed status,
  * a panel with phone, e-mail and opening hours from the back office, plus a "we will call you back" form
- * (phone or e-mail with consent) stored in its own table.
+ * (phone or e-mail with consent) stored in its own table. The same panel opens from blocks placed on the page
+ * (product page, cart, footer…), from {widget name='m4p_contactwidget'} and from the displayM4pContact hook.
  */
-class M4p_ContactWidget extends Module
+class M4p_ContactWidget extends Module implements WidgetInterface
 {
     public const TABLE = 'm4p_contact_request';
     public const ADMIN_CONTROLLER = 'AdminM4pContactRequests';
@@ -46,8 +50,14 @@ class M4p_ContactWidget extends Module
     public const CORE_PHONE = 'M4P_CORE_SALES_PHONE';
     public const CORE_SCHEDULE = 'M4P_CORE_SALES_HOURS';
     public const CFG_EXCEPTIONS = 'M4P_CONTACTWIDGET_EXCEPTIONS';
-    /** Extra distance from the bottom edge on phones, in px. */
+    /** Former extra distance from the bottom on phones, in px; moved into the positions per width in 3.7.0. */
     public const CFG_OFFSET_MOBILE = 'M4P_CONTACTWIDGET_OFFSET_MOBILE';
+    /** JSON of place key => {on, style}: the floating button and the blocks on the page. */
+    public const CFG_PLACES = 'M4P_CONTACTWIDGET_PLACES';
+    /** Per-language label of the button in the blocks on the page that opens the form. */
+    public const CFG_INLINE_BUTTON = 'M4P_CONTACTWIDGET_INLINE_BUTTON';
+    /** Hook themes and CMS content can call to place a block. */
+    public const HOOK_CONTACT = 'displayM4pContact';
     /** CSS selectors of page elements the button steps aside for while it would cover them. */
     public const CFG_AVOID = 'M4P_CONTACTWIDGET_AVOID';
     /** Channel switches: the phone and e-mail rows, and the two options of the call-back form. */
@@ -90,6 +100,10 @@ class M4p_ContactWidget extends Module
         self::CFG_SCHEDULE,
         self::CFG_EXCEPTIONS,
         self::CFG_OFFSET_MOBILE,
+        self::CFG_PLACES,
+        self::CFG_INLINE_BUTTON,
+        M4pContactPositions::CFG_WIDTHS,
+        M4pContactPositions::CFG_POSITIONS,
         self::CFG_AVOID,
         self::CFG_SHOW_PHONE,
         self::CFG_FAB_STATUS,
@@ -123,6 +137,7 @@ class M4p_ContactWidget extends Module
         self::CFG_PRIVACY_LABEL,
         self::CFG_PRIVACY_URL,
         self::CFG_SUCCESS,
+        self::CFG_INLINE_BUTTON,
     ];
 
     private const SWITCH_KEYS = [
@@ -133,8 +148,38 @@ class M4p_ContactWidget extends Module
         self::CFG_FORM_EMAIL,
     ];
 
-    /** Largest bottom offset on phones, in px. */
-    private const OFFSET_MAX = 200;
+    /** Places of the widget: the floating button, and the hook of each block on the page. */
+    private const PLACES = [
+        'floating' => '',
+        'product_buy' => 'displayProductAdditionalInfo',
+        'product_help' => 'displayProductHelpBox',
+        'cart' => 'displayShoppingCartFooter',
+        'account' => 'displayCustomerAccount',
+        'not_found' => 'displayNotFound',
+        'footer' => 'displayFooterBefore',
+        'banner' => 'displayBanner',
+    ];
+
+    private const STYLES = ['button', 'line', 'card'];
+
+    private const DEFAULT_STYLES = [
+        'product_buy' => 'line',
+        'product_help' => 'card',
+        'cart' => 'line',
+        'account' => 'card',
+        'not_found' => 'card',
+        'footer' => 'line',
+        'banner' => 'line',
+    ];
+
+    /** @var array<string, mixed>|null|false the panel data of this request; false until computed */
+    private $view = false;
+
+    /** Set once a block on the page has been drawn, so the panel it opens is drawn at the end of the page. */
+    private $blockRendered = false;
+
+    /** Blocks drawn in this request, for their element ids. */
+    private $blockCount = 0;
 
     /** Rows kept per shop unless the setting says otherwise. */
     private const DEFAULT_RETENTION_DAYS = 365;
@@ -169,7 +214,7 @@ class M4p_ContactWidget extends Module
     {
         $this->name = 'm4p_contactwidget';
         $this->tab = 'front_office_features';
-        $this->version = '3.5.2';
+        $this->version = '3.7.0';
         $this->author = 'Modules4Presta';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -218,7 +263,9 @@ class M4p_ContactWidget extends Module
             && $this->registerHook('actionFrontControllerSetMedia')
             && $this->registerHook('actionExportGDPRData')
             && $this->registerHook('actionDeleteGDPRCustomer')
-            && $this->registerHook('actionObjectShopDeleteAfter');
+            && $this->registerHook('actionObjectShopDeleteAfter')
+            && $this->registerHook(array_values(array_filter(self::PLACES)))
+            && $this->registerHook(self::HOOK_CONTACT);
     }
 
     /**
@@ -262,8 +309,8 @@ class M4p_ContactWidget extends Module
             self::CFG_RETENTION_DAYS => self::DEFAULT_RETENTION_DAYS,
             self::CFG_SCHEDULE => '',
             self::CFG_EXCEPTIONS => '',
-            self::CFG_OFFSET_MOBILE => 0,
             self::CFG_AVOID => '',
+            self::CFG_PLACES => (string) json_encode(self::defaultPlaces()),
             self::CFG_SHOW_PHONE => 1,
             self::CFG_FAB_STATUS => 1,
             self::CFG_SHOW_EMAIL => 1,
@@ -296,6 +343,7 @@ class M4p_ContactWidget extends Module
             $texts[self::CFG_PRIVACY_LABEL][$id] = $this->trans('Privacy policy', [], 'Modules.M4pcontactwidget.Shop', $locale);
             $texts[self::CFG_PRIVACY_URL][$id] = '';
             $texts[self::CFG_SUCCESS][$id] = $this->trans('Thank you, we will contact you as soon as possible.', [], 'Modules.M4pcontactwidget.Shop', $locale);
+            $texts[self::CFG_INLINE_BUTTON][$id] = $this->trans('Leave your number', [], 'Modules.M4pcontactwidget.Shop', $locale);
         }
         $idLangDefault = (int) Configuration::get('PS_LANG_DEFAULT');
         foreach ($texts as $key => $values) {
@@ -317,6 +365,7 @@ class M4p_ContactWidget extends Module
             `id_shop` INT UNSIGNED NOT NULL DEFAULT 1,
             `ip_address` VARCHAR(45) NOT NULL DEFAULT \'\',
             `page_url` VARCHAR(512) NOT NULL DEFAULT \'\',
+            `id_product` INT UNSIGNED NULL DEFAULT NULL,
             `date_add` DATETIME NOT NULL,
             PRIMARY KEY (`id_m4p_contact_request`),
             KEY `ip_date` (`ip_address`, `date_add`),
@@ -351,8 +400,14 @@ class M4p_ContactWidget extends Module
         return $nonce === '' ? '' : Tools::hash($nonce . 'm4p_contactwidget');
     }
 
-    private function isShownHere(): bool
+    /**
+     * The floating button: switched on in the places and not hidden on this type of page.
+     */
+    private function floatingShownHere(): bool
     {
+        if (!$this->places()['floating']['on']) {
+            return false;
+        }
         $page = (string) ($this->context->controller->php_self ?? '');
         $group = 'other';
         foreach (self::PAGE_GROUPS as $key => $pages) {
@@ -363,6 +418,65 @@ class M4p_ContactWidget extends Module
         }
 
         return !in_array($group, $this->hiddenPages(), true);
+    }
+
+    /**
+     * @return array<string, array{on: int, style: string}>
+     */
+    private static function defaultPlaces(): array
+    {
+        $places = ['floating' => ['on' => 1, 'style' => 'button']];
+        foreach (self::DEFAULT_STYLES as $place => $style) {
+            $places[$place] = ['on' => 0, 'style' => $style];
+        }
+
+        return $places;
+    }
+
+    /**
+     * @return array<string, array{on: int, style: string}>
+     */
+    private function places(): array
+    {
+        $places = self::defaultPlaces();
+        $stored = json_decode((string) Configuration::get(self::CFG_PLACES), true);
+        if (!is_array($stored)) {
+            return $places;
+        }
+        foreach ($places as $place => $default) {
+            $row = $stored[$place] ?? null;
+            if (!is_array($row)) {
+                continue;
+            }
+            $places[$place] = [
+                'on' => (int) !empty($row['on']),
+                'style' => in_array($row['style'] ?? '', self::STYLES, true) ? (string) $row['style'] : $default['style'],
+            ];
+        }
+
+        return $places;
+    }
+
+    private function anyBlockOn(): bool
+    {
+        foreach ($this->places() as $place => $settings) {
+            if ($place !== 'floating' && $settings['on']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function placeOfHook(string $hookName): ?string
+    {
+        foreach (self::PLACES as $place => $hook) {
+            if ($hook !== '' && strcasecmp($hook, $hookName) === 0) {
+                return $place;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -407,9 +521,14 @@ class M4p_ContactWidget extends Module
         return $idCms > 0 ? $this->context->link->getCMSLink($idCms) : '';
     }
 
+    /**
+     * The assets load wherever the floating button shows or any block on the page is switched on; the positions of
+     * the button per screen width come in a stylesheet generated from the settings, after widget.css.
+     */
     public function hookActionFrontControllerSetMedia(): void
     {
-        if (!$this->isShownHere()) {
+        $floating = $this->floatingShownHere();
+        if (!$floating && !$this->anyBlockOn()) {
             return;
         }
 
@@ -419,6 +538,14 @@ class M4p_ContactWidget extends Module
                 'modules/' . $this->name . '/views/css/widget.css',
                 ['media' => 'all', 'priority' => 1000, 'version' => (string) filemtime(__DIR__ . '/views/css/widget.css')]
             );
+            $positions = $floating ? M4pContactPositions::stylesheet($this->name, __DIR__, (int) $this->context->shop->id) : null;
+            if ($positions !== null) {
+                $this->context->controller->registerStylesheet(
+                    'm4p-contactwidget-positions',
+                    $positions,
+                    ['media' => 'all', 'priority' => 1001, 'version' => (string) filemtime(_PS_ROOT_DIR_ . '/' . $positions)]
+                );
+            }
         }
         $this->context->controller->registerJavascript(
             'm4p-contactwidget',
@@ -445,10 +572,87 @@ class M4p_ContactWidget extends Module
         return $core !== '' ? $core : (string) Configuration::get(self::CFG_SCHEDULE);
     }
 
+    /**
+     * The floating button with the panel, or the panel alone when only blocks on the page open it.
+     */
     public function hookDisplayBeforeBodyClosingTag(): string
     {
-        if (!$this->isShownHere()) {
+        $floating = $this->floatingShownHere();
+        if (!$floating && !$this->blockRendered) {
             return '';
+        }
+        $view = $this->view();
+        if ($view === null) {
+            return '';
+        }
+
+        $controller = $this->context->controller;
+        $this->context->smarty->assign('m4p_contact', $view + [
+            'fab' => $floating,
+            'id_product' => $controller instanceof ProductController ? (int) Tools::getValue('id_product') : 0,
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/hook/widget.tpl');
+    }
+
+    /**
+     * A block on the page: on the hook of a place switched on in the settings, on displayM4pContact, or from
+     * {widget name='m4p_contactwidget' style='card'} (style: button, line or card).
+     *
+     * @param string|null $hookName
+     * @param array<string, mixed> $configuration
+     */
+    public function renderWidget($hookName, array $configuration)
+    {
+        $variables = $this->getWidgetVariables($hookName, $configuration);
+        if ($variables === []) {
+            return '';
+        }
+        $this->blockRendered = true;
+        $this->context->smarty->assign($variables);
+
+        return $this->display(__FILE__, 'views/templates/hook/place.tpl');
+    }
+
+    /**
+     * @param string|null $hookName
+     * @param array<string, mixed> $configuration
+     *
+     * @return array<string, mixed> empty when nothing is drawn here
+     */
+    public function getWidgetVariables($hookName, array $configuration)
+    {
+        $place = $this->placeOfHook((string) $hookName);
+        if ($place !== null) {
+            $settings = $this->places()[$place];
+            if (!$settings['on']) {
+                return [];
+            }
+            $style = $settings['style'];
+        } else {
+            $place = strcasecmp((string) $hookName, self::HOOK_CONTACT) === 0 ? 'hook' : 'widget';
+            $style = in_array($configuration['style'] ?? '', self::STYLES, true) ? (string) $configuration['style'] : 'card';
+        }
+        $view = $this->view();
+        if ($view === null) {
+            return [];
+        }
+
+        ++$this->blockCount;
+
+        return ['m4p_contact' => $view, 'm4p_contact_place' => ['place' => $place, 'style' => $style, 'id' => 'm4p-contact-block-' . $this->blockCount]];
+    }
+
+    /**
+     * Data of the panel and of the blocks, the same for every visitor (the form token is fetched when the panel
+     * opens), so full-page caches can keep it; null when there is nothing to show.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function view(): ?array
+    {
+        if ($this->view !== false) {
+            return $this->view;
         }
 
         $idLang = (int) $this->context->language->id;
@@ -459,15 +663,19 @@ class M4p_ContactWidget extends Module
 
         $schedule = M4pContactSchedule::fromConfiguration();
         if ($phone === '' && !Validate::isEmail($email) && !$formChannels && !$schedule->isConfigured() && $hours === '') {
-            return '';
+            $this->view = null;
+
+            return null;
         }
         $now = new DateTimeImmutable('now', $schedule->timezone());
+        $label = (string) Configuration::get(self::CFG_LABEL, $idLang) ?: $this->trans('Contact', [], 'Modules.M4pcontactwidget.Shop');
+        $inlineButton = trim((string) Configuration::get(self::CFG_INLINE_BUTTON, $idLang));
 
-        $this->context->smarty->assign('m4p_contact', [
-            'label' => (string) Configuration::get(self::CFG_LABEL, $idLang) ?: $this->trans('Contact', [], 'Modules.M4pcontactwidget.Shop'),
+        $this->view = [
+            'label' => $label,
+            'inline_button' => $formChannels && $inlineButton !== '' ? $inlineButton : $label,
             'callback_open' => (string) Configuration::get(self::CFG_CALLBACK_OPEN, $idLang),
             'callback_closed' => (string) Configuration::get(self::CFG_CALLBACK_CLOSED, $idLang),
-            'offset_mobile' => max(0, min(self::OFFSET_MAX, (int) Configuration::get(self::CFG_OFFSET_MOBILE))),
             'avoid' => (string) Configuration::get(self::CFG_AVOID),
             'schedule' => $schedule->isConfigured() ? $this->scheduleView($schedule, $now) : null,
             'fab_status' => (bool) Configuration::get(self::CFG_FAB_STATUS),
@@ -488,9 +696,9 @@ class M4p_ContactWidget extends Module
             'privacy_url' => $this->privacyUrl($idLang),
             'submit_url' => $this->context->link->getModuleLink($this->name, 'submit', [], true),
             'icons' => $this->getIcons(),
-        ]);
+        ];
 
-        return $this->display(__FILE__, 'views/templates/hook/widget.tpl');
+        return $this->view;
     }
 
     /**
@@ -746,35 +954,36 @@ class M4p_ContactWidget extends Module
 
     public function getContent(): string
     {
-        $output = '';
-
+        $alerts = [];
         if (Tools::isSubmit('submitM4pContactWidget')) {
-            $output .= $this->saveSettings();
+            $alerts[] = $this->saveSettings();
+        }
+        if (Shop::isFeatureActive()) {
+            $alerts[] = ['type' => 'info', 'text' => $this->trans('The settings belong to the shop selected above.', [], 'Modules.M4pcontactwidget.Admin')];
         }
 
-        $requestsUrl = $this->context->link->getAdminLink(self::ADMIN_CONTROLLER);
-        // trans() escapes its parameters, so the link goes in after translating.
-        $output .= '<div class="alert alert-info">' . str_replace(
-            '%link%',
-            '<a href="' . htmlspecialchars($requestsUrl, ENT_QUOTES) . '">' . $this->trans('Contact widget requests', [], 'Modules.M4pcontactwidget.Admin') . '</a>',
-            $this->trans('Requests sent from the widget are listed in Customers > %link%.', [], 'Modules.M4pcontactwidget.Admin')
-        ) . '</div>';
+        $this->context->controller->addCSS($this->_path . 'views/css/m4p-admin.css?v=' . filemtime(__DIR__ . '/views/css/m4p-admin.css'), 'all');
+        $this->context->controller->addJS($this->_path . 'views/js/m4p-admin.js?v=' . filemtime(__DIR__ . '/views/js/m4p-admin.js'));
+        $this->context->smarty->assign('m4p_page', $this->adminPage($alerts));
 
-        return $output . $this->renderConfigForm();
+        return $this->context->smarty->fetch(__DIR__ . '/views/templates/admin/m4p-admin/page.tpl');
     }
 
-    private function saveSettings(): string
+    /**
+     * @return array{type: string, text: string}
+     */
+    private function saveSettings(): array
     {
         $notifyEmail = trim((string) Tools::getValue(self::CFG_NOTIFY_EMAIL));
         $email = trim((string) Tools::getValue(self::CFG_EMAIL));
         $retention = (int) Tools::getValue(self::CFG_RETENTION_DAYS);
 
         if (($notifyEmail !== '' && !Validate::isEmail($notifyEmail)) || ($email !== '' && !Validate::isEmail($email))) {
-            return $this->displayError($this->trans('That e-mail address is not valid, so nothing was saved.', [], 'Modules.M4pcontactwidget.Admin'));
+            return ['type' => 'danger', 'text' => $this->trans('That e-mail address is not valid, so nothing was saved.', [], 'Modules.M4pcontactwidget.Admin')];
         }
 
         if ($retention < 0) {
-            return $this->displayError($this->trans('Enter the number of days as 0 or more.', [], 'Modules.M4pcontactwidget.Admin'));
+            return ['type' => 'danger', 'text' => $this->trans('Enter the number of days as 0 or more.', [], 'Modules.M4pcontactwidget.Admin')];
         }
 
         $week = [];
@@ -785,7 +994,7 @@ class M4p_ContactWidget extends Module
             }
             $parts = preg_split('/\s*[-–]\s*/u', $value) ?: [];
             if (count($parts) !== 2 || !M4pContactSchedule::isRange($parts[0], $parts[1])) {
-                return $this->displayError($this->trans('Enter the hours as from–to, e.g. 7:30-16:00, or leave the day empty when the desk is closed. Nothing was saved.', [], 'Modules.M4pcontactwidget.Admin'));
+                return ['type' => 'danger', 'text' => $this->trans('Enter the hours as from–to, e.g. 7:30-16:00, or leave the day empty when the desk is closed. Nothing was saved.', [], 'Modules.M4pcontactwidget.Admin')];
             }
             $week[$day] = [M4pContactSchedule::normalizeTime($parts[0]), M4pContactSchedule::normalizeTime($parts[1])];
         }
@@ -793,16 +1002,21 @@ class M4p_ContactWidget extends Module
         $validLines = count(M4pContactSchedule::parseExceptions($exceptions));
         $lines = count(array_filter(array_map('trim', preg_split('/\R/', $exceptions) ?: [])));
         if ($validLines !== $lines) {
-            return $this->displayError($this->trans('Write each exception on its own line as a date and hours, e.g. 2026-12-24 8:00-12:00, or a date and "closed". Nothing was saved.', [], 'Modules.M4pcontactwidget.Admin'));
+            return ['type' => 'danger', 'text' => $this->trans('Write each exception on its own line as a date and hours, e.g. 2026-12-24 8:00-12:00, or a date and "closed". Nothing was saved.', [], 'Modules.M4pcontactwidget.Admin')];
         }
-        $offset = (int) Tools::getValue(self::CFG_OFFSET_MOBILE);
-        if ($offset < 0 || $offset > self::OFFSET_MAX) {
-            return $this->displayError($this->trans('Enter the distance on phones as a number from 0 to 200. Nothing was saved.', [], 'Modules.M4pcontactwidget.Admin'));
+        $places = $this->placesFromInput(Tools::getValue(self::CFG_PLACES));
+        if ($places === null) {
+            return ['type' => 'danger', 'text' => $this->trans('Choose the look of each place on the page from the list. Nothing was saved.', [], 'Modules.M4pcontactwidget.Admin')];
+        }
+        $positionsInput = Tools::getValue(M4pContactPositions::CFG_POSITIONS);
+        $positionsError = M4pContactPositions::check(is_array($positionsInput) ? $positionsInput : []);
+        if ($positionsError !== '') {
+            return ['type' => 'danger', 'text' => $this->positionsError($positionsError) . ' ' . $this->trans('Nothing was saved.', [], 'Modules.M4pcontactwidget.Admin')];
         }
         foreach (Language::getLanguages(false) as $language) {
             $privacyUrl = trim((string) Tools::getValue(self::CFG_PRIVACY_URL . '_' . (int) $language['id_lang']));
             if ($privacyUrl !== '' && !Validate::isAbsoluteUrl($privacyUrl)) {
-                return $this->displayError($this->trans('Enter the privacy policy address in full, starting with https://, or leave it empty. Nothing was saved.', [], 'Modules.M4pcontactwidget.Admin'));
+                return ['type' => 'danger', 'text' => $this->trans('Enter the privacy policy address in full, starting with https://, or leave it empty. Nothing was saved.', [], 'Modules.M4pcontactwidget.Admin')];
             }
         }
         $hiddenPages = [];
@@ -820,7 +1034,10 @@ class M4p_ContactWidget extends Module
         Configuration::updateValue(self::CFG_MODULE_CSS, (int) (bool) Tools::getValue(self::CFG_MODULE_CSS));
         Configuration::updateValue(self::CFG_SCHEDULE, $week ? (string) json_encode($week) : '');
         Configuration::updateValue(self::CFG_EXCEPTIONS, $exceptions);
-        Configuration::updateValue(self::CFG_OFFSET_MOBILE, $offset);
+        if ($places !== []) {
+            Configuration::updateValue(self::CFG_PLACES, (string) json_encode($places));
+        }
+        M4pContactPositions::saveInput(is_array($positionsInput) ? $positionsInput : []);
         Configuration::updateValue(self::CFG_AVOID, trim(str_replace(['<', '>', '{', '}', ';'], '', (string) Tools::getValue(self::CFG_AVOID))));
         Configuration::updateValue(self::CFG_HIDDEN_PAGES, implode(',', $hiddenPages));
         foreach (self::SWITCH_KEYS as $key) {
@@ -834,209 +1051,565 @@ class M4p_ContactWidget extends Module
             Configuration::updateValue($key, $values);
         }
 
-        return $this->displayConfirmation($this->trans('Settings updated.', [], 'Modules.M4pcontactwidget.Admin'));
+        return ['type' => 'success', 'text' => $this->trans('Settings updated.', [], 'Modules.M4pcontactwidget.Admin')];
     }
 
-    private function renderConfigForm(): string
+    /**
+     * The posted places; [] when the table did not arrive whole (the marker after the rows is missing).
+     *
+     * @param mixed $raw
+     *
+     * @return array<string, array{on: int, style: string}>|null null when a style is not one of the list
+     */
+    private function placesFromInput($raw): ?array
     {
-        $t = function (string $text): string {
-            return $this->trans($text, [], 'Modules.M4pcontactwidget.Admin');
-        };
+        if (!is_array($raw) || !isset($raw['_sent'])) {
+            return [];
+        }
+        $places = [];
+        foreach (self::defaultPlaces() as $place => $default) {
+            $row = isset($raw[$place]) && is_array($raw[$place]) ? $raw[$place] : [];
+            $style = (string) ($row['style'] ?? $default['style']);
+            if (!in_array($style, self::STYLES, true)) {
+                return null;
+            }
+            $places[$place] = ['on' => (int) !empty($row['on']), 'style' => $style];
+        }
 
-        $cmsOptions = [['id' => 0, 'name' => $t('None (no link)')]];
+        return $places;
+    }
+
+    private function positionsError(string $code): string
+    {
+        switch ($code) {
+            case M4pContactPositions::ERROR_LABEL:
+                return $this->trans('Give every screen width a name of up to 32 characters, without the characters < > = { }.', [], 'Modules.M4pcontactwidget.Admin');
+            case M4pContactPositions::ERROR_WIDTH:
+                return $this->trans('Enter the starting width of every screen width as a whole number of pixels from 0 to 3840.', [], 'Modules.M4pcontactwidget.Admin');
+            case M4pContactPositions::ERROR_UNIQUE:
+                return $this->trans('Two screen widths start at the same number of pixels – change one of them.', [], 'Modules.M4pcontactwidget.Admin');
+            case M4pContactPositions::ERROR_FIRST:
+                return $this->trans('One screen width has to start at 0 px, so the button has a position on every screen.', [], 'Modules.M4pcontactwidget.Admin');
+            case M4pContactPositions::ERROR_COUNT:
+                return $this->trans('Keep at most 8 screen widths.', [], 'Modules.M4pcontactwidget.Admin');
+            case M4pContactPositions::ERROR_CORNER:
+                return $this->trans('Choose the corner of the button for every screen width.', [], 'Modules.M4pcontactwidget.Admin');
+            default:
+                return $this->trans('Enter the distance of the button from the top or bottom edge from 0 to 400 px, and from the side edge from 0 to 200 px.', [], 'Modules.M4pcontactwidget.Admin');
+        }
+    }
+
+    /**
+     * Data of the settings page drawn by the m4p-admin-kit templates in views/templates/admin/m4p-admin.
+     *
+     * @param array<int, array{type: string, text: string}> $alerts
+     *
+     * @return array<string, mixed>
+     */
+    private function adminPage(array $alerts): array
+    {
+        $languages = [];
+        foreach (Language::getLanguages(false) as $language) {
+            $languages[] = ['id' => (int) $language['id_lang'], 'iso' => (string) $language['iso_code'], 'name' => (string) $language['name']];
+        }
+        $enabled = Module::isEnabled($this->name);
+        $repository = 'https://github.com/modules4presta/' . $this->name;
+
+        return [
+            'id' => 'm4p-contactwidget',
+            'action' => AdminController::$currentIndex . '&configure=' . $this->name . '&token=' . Tools::getAdminTokenLite('AdminModules'),
+            'submit_name' => 'submitM4pContactWidget',
+            'lang_id' => (int) $this->context->language->id,
+            'languages' => $languages,
+            'header' => [
+                'logo' => $this->_path . 'views/img/brand/m4p-free.svg',
+                'mark' => 'CW',
+                'name' => $this->displayName,
+                'purpose' => $this->trans('A button in the corner of the shop through which customers call, write or leave a number to be called back.', [], 'Modules.M4pcontactwidget.Admin'),
+                'version' => $this->version,
+                'enabled' => $enabled,
+                'status' => $enabled ? $this->trans('Enabled', [], 'Modules.M4pcontactwidget.Admin') : $this->trans('Disabled', [], 'Modules.M4pcontactwidget.Admin'),
+                'update' => $this->updateState(),
+                'links' => [
+                    ['label' => $this->trans('Documentation', [], 'Modules.M4pcontactwidget.Admin'), 'url' => $repository . '#readme'],
+                    ['label' => $this->trans('Changes', [], 'Modules.M4pcontactwidget.Admin'), 'url' => $repository . '/blob/main/CHANGELOG.md'],
+                    ['label' => $this->trans('Help', [], 'Modules.M4pcontactwidget.Admin'), 'url' => $repository . '/issues'],
+                ],
+            ],
+            'tiles' => $this->stateTiles(),
+            'alerts' => $alerts,
+            'tabs' => [
+                ['id' => 'content', 'label' => $this->trans('Content', [], 'Modules.M4pcontactwidget.Admin'), 'cards' => $this->contentCards()],
+                ['id' => 'look', 'label' => $this->trans('Appearance', [], 'Modules.M4pcontactwidget.Admin'), 'cards' => $this->lookCards()],
+                ['id' => 'behaviour', 'label' => $this->trans('Behaviour', [], 'Modules.M4pcontactwidget.Admin'), 'cards' => $this->behaviourCards()],
+                ['id' => 'advanced', 'label' => $this->trans('Advanced', [], 'Modules.M4pcontactwidget.Admin'), 'cards' => $this->advancedCards()],
+            ],
+            'i18n' => [
+                'state' => $this->trans('Module state', [], 'Modules.M4pcontactwidget.Admin'),
+                'tasks' => $this->trans('Settings', [], 'Modules.M4pcontactwidget.Admin'),
+                'changed' => $this->trans('Changed fields: %count%', [], 'Modules.M4pcontactwidget.Admin'),
+                'saving' => $this->trans('Saving…', [], 'Modules.M4pcontactwidget.Admin'),
+                'discard' => $this->trans('Discard changes', [], 'Modules.M4pcontactwidget.Admin'),
+                'save' => $this->trans('Save changes', [], 'Modules.M4pcontactwidget.Admin'),
+                'select_all' => $this->trans('Select all', [], 'Modules.M4pcontactwidget.Admin'),
+                'selected' => $this->trans('Selected %checked% of %total%', [], 'Modules.M4pcontactwidget.Admin'),
+                'field_language' => $this->trans('Field language', [], 'Modules.M4pcontactwidget.Admin'),
+                'filled' => $this->trans('Filled in', [], 'Modules.M4pcontactwidget.Admin'),
+                'empty' => $this->trans('Empty', [], 'Modules.M4pcontactwidget.Admin'),
+                'empty_languages' => $this->trans('Empty languages: %count%', [], 'Modules.M4pcontactwidget.Admin'),
+                'on' => $this->trans('On', [], 'Modules.M4pcontactwidget.Admin'),
+                'off' => $this->trans('Off', [], 'Modules.M4pcontactwidget.Admin'),
+            ],
+        ];
+    }
+
+    /**
+     * Update line of the header from m4p_core's update check; null hides it when m4p_core is not there.
+     *
+     * @return array{type: string, label: string, url: string}|null
+     */
+    private function updateState(): ?array
+    {
+        if (!Module::isEnabled('m4p_core')) {
+            return null;
+        }
+        Module::getInstanceByName('m4p_core');
+        if (!class_exists('M4pCoreUpdates')) {
+            return null;
+        }
+
+        foreach (M4pCoreUpdates::components() as $row) {
+            if ($row['theme'] || $row['name'] !== $this->name) {
+                continue;
+            }
+            if ($row['state'] === M4pCoreUpdates::STATE_UPDATE) {
+                return ['type' => 'info', 'label' => $this->trans('Version %version% available', ['%version%' => $row['available']], 'Modules.M4pcontactwidget.Admin'), 'url' => (string) $row['url']];
+            }
+            if ($row['state'] === M4pCoreUpdates::STATE_CURRENT) {
+                return ['type' => 'success', 'label' => $this->trans('Up to date', [], 'Modules.M4pcontactwidget.Admin'), 'url' => ''];
+            }
+        }
+
+        return ['type' => 'neutral', 'label' => $this->trans('Updates: not checked', [], 'Modules.M4pcontactwidget.Admin'), 'url' => ''];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function stateTiles(): array
+    {
+        $shops = implode(',', array_map('intval', Shop::getContextListShopID()));
+        $requests = Db::getInstance()->getRow(
+            'SELECT COUNT(*) AS total, MAX(`date_add`) AS last_date,
+                    SUM(`date_add` >= DATE_SUB(NOW(), INTERVAL 30 DAY)) AS recent
+             FROM `' . _DB_PREFIX_ . self::TABLE . '`
+             WHERE `id_shop` IN (' . $shops . ')'
+        ) ?: [];
+        $total = (int) ($requests['total'] ?? 0);
+        $recent = (int) ($requests['recent'] ?? 0);
+
+        $groups = count(self::PAGE_GROUPS);
+        $shown = $groups - count($this->hiddenPages());
+
+        $missing = $this->languagesWithMissingTexts();
+        $languages = Language::getLanguages(false);
+        $complete = count($languages) - count($missing);
+
+        return [
+            [
+                'label' => $this->trans('Requests', [], 'Modules.M4pcontactwidget.Admin'),
+                'url' => $this->context->link->getAdminLink(self::ADMIN_CONTROLLER),
+                'state' => $total > 0 ? 'ok' : 'empty',
+                'state_label' => $total > 0 ? $this->trans('In order', [], 'Modules.M4pcontactwidget.Admin') : $this->trans('No data', [], 'Modules.M4pcontactwidget.Admin'),
+                'value' => (string) $total,
+                'note' => $total > 0
+                    ? $this->trans('last on %date%', ['%date%' => Tools::displayDate((string) $requests['last_date'])], 'Modules.M4pcontactwidget.Admin')
+                    : $this->trans('none so far', [], 'Modules.M4pcontactwidget.Admin'),
+            ],
+            [
+                'label' => $this->trans('New requests', [], 'Modules.M4pcontactwidget.Admin'),
+                'state' => $recent > 0 ? 'ok' : 'empty',
+                'state_label' => $recent > 0 ? $this->trans('In order', [], 'Modules.M4pcontactwidget.Admin') : $this->trans('No data', [], 'Modules.M4pcontactwidget.Admin'),
+                'value' => (string) $recent,
+                'note' => $recent > 0 ? $this->trans('in the last 30 days', [], 'Modules.M4pcontactwidget.Admin') : $this->trans('none in the last 30 days', [], 'Modules.M4pcontactwidget.Admin'),
+            ],
+            [
+                'label' => $this->trans('Pages with the widget', [], 'Modules.M4pcontactwidget.Admin'),
+                'state' => $shown > 0 ? 'ok' : 'warning',
+                'state_label' => $shown > 0 ? $this->trans('In order', [], 'Modules.M4pcontactwidget.Admin') : $this->trans('Needs attention', [], 'Modules.M4pcontactwidget.Admin'),
+                'value' => (string) $shown,
+                'suffix' => $this->trans('of %total%', ['%total%' => $groups], 'Modules.M4pcontactwidget.Admin'),
+                'note' => $shown > 0 ? '' : $this->trans('hidden on every page', [], 'Modules.M4pcontactwidget.Admin'),
+            ],
+            [
+                'label' => $this->trans('Translations', [], 'Modules.M4pcontactwidget.Admin'),
+                'state' => $missing ? 'warning' : 'ok',
+                'state_label' => $missing ? $this->trans('Needs attention', [], 'Modules.M4pcontactwidget.Admin') : $this->trans('In order', [], 'Modules.M4pcontactwidget.Admin'),
+                'value' => (string) $complete,
+                'suffix' => $this->trans('of %total%', ['%total%' => count($languages)], 'Modules.M4pcontactwidget.Admin'),
+                'note' => $missing
+                    ? $this->trans('missing texts: %languages%', ['%languages%' => implode(', ', $missing)], 'Modules.M4pcontactwidget.Admin')
+                    : $this->trans('all texts filled in', [], 'Modules.M4pcontactwidget.Admin'),
+            ],
+        ];
+    }
+
+    /**
+     * Languages (ISO codes) lacking a text that another language has filled in; texts left empty
+     * everywhere are switched off on purpose and do not count.
+     *
+     * @return string[]
+     */
+    private function languagesWithMissingTexts(): array
+    {
+        $languages = Language::getLanguages(false);
+        $missing = [];
+        foreach (self::LANG_KEYS as $key) {
+            $values = [];
+            foreach ($languages as $language) {
+                $values[(int) $language['id_lang']] = trim((string) Configuration::get($key, (int) $language['id_lang']));
+            }
+            if (!array_filter($values, 'strlen')) {
+                continue;
+            }
+            foreach ($languages as $language) {
+                if ($values[(int) $language['id_lang']] === '') {
+                    $missing[(int) $language['id_lang']] = strtoupper((string) $language['iso_code']);
+                }
+            }
+        }
+
+        return array_values($missing);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function langValues(string $key): array
+    {
+        $values = [];
+        foreach (Language::getLanguages(false) as $language) {
+            $values[(int) $language['id_lang']] = (string) Configuration::get($key, (int) $language['id_lang']);
+        }
+
+        return $values;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function contentCards(): array
+    {
+        $cmsOptions = [['value' => 0, 'label' => $this->trans('None (no link)', [], 'Modules.M4pcontactwidget.Admin')]];
         $cmsPages = Db::getInstance()->executeS(
             'SELECT c.id_cms, cl.meta_title FROM `' . _DB_PREFIX_ . 'cms` c
              JOIN `' . _DB_PREFIX_ . 'cms_lang` cl ON cl.id_cms = c.id_cms AND cl.id_lang = ' . (int) $this->context->language->id . '
              ORDER BY cl.meta_title'
         ) ?: [];
         foreach ($cmsPages as $page) {
-            $cmsOptions[] = ['id' => (int) $page['id_cms'], 'name' => $page['meta_title']];
+            $cmsOptions[] = ['value' => (int) $page['id_cms'], 'label' => (string) $page['meta_title']];
         }
 
-        $hourInputs = [];
-        foreach (range(1, 7) as $day) {
-            $hourInputs[] = [
-                'type' => 'text',
-                'label' => $this->longDay($day),
-                'name' => 'm4p_hours_' . $day,
-                'class' => 'fixed-width-lg',
-                'placeholder' => $t('Closed'),
-                'desc' => $day === 7 ? $t('From–to, e.g. 7:30-16:00. Empty: closed that day. With no day filled in, the button shows no status and the panel shows the opening hours text instead. The hours of the sales department in M4P Core replace these when set.') : '',
-            ];
-        }
-
-        $inputs = [
-            ['type' => 'text', 'label' => $t('Button label'), 'name' => self::CFG_LABEL, 'lang' => true, 'class' => 'fixed-width-xl'],
-            $this->switchInput(self::CFG_FAB_STATUS, $t('Show the hours on the button'), $t('Open now or the next opening time next to the label, with the status dot. Off: the label alone.')),
-            ['type' => 'text', 'label' => $t('Heading'), 'name' => self::CFG_TITLE, 'lang' => true],
-            ['type' => 'textarea', 'label' => $t('Text under the heading'), 'name' => self::CFG_INTRO, 'lang' => true],
-            $this->switchInput(self::CFG_SHOW_PHONE, $t('Show the phone')),
-            ['type' => 'text', 'label' => $t('Phone'), 'name' => self::CFG_PHONE, 'desc' => $t('Shown as written; the link dials the digits. Empty hides the row. The phone of the sales department in M4P Core replaces it when set.')],
-            $this->switchInput(self::CFG_SHOW_EMAIL, $t('Show the e-mail')),
-            ['type' => 'text', 'label' => $t('E-mail'), 'name' => self::CFG_EMAIL, 'desc' => $t('Empty hides the row.')],
-            ['type' => 'text', 'label' => $t('Opening hours text'), 'name' => self::CFG_HOURS, 'lang' => true, 'desc' => $t('Shown only when no weekly hours are set below. Empty hides the row.')],
+        return [
             [
-                'type' => 'checkbox',
-                'label' => $t('Hide the widget on'),
-                'name' => self::CFG_HIDDEN_PAGES,
-                'values' => ['query' => $this->pageGroupOptions(), 'id' => 'id', 'name' => 'name'],
-            ],
-            ['type' => 'text', 'label' => $t('Speech bubble'), 'name' => self::CFG_BUBBLE, 'lang' => true, 'desc' => $t('Shown next to the button once per visit, after the visitor scrolls past the first screen. Empty turns it off.')],
-        ];
-
-        $formInputs = [
-            $this->switchInput(self::CFG_FORM_PHONE, $t('Call-back by phone'), $t('The visitor leaves a phone number.')),
-            $this->switchInput(self::CFG_FORM_EMAIL, $t('Reply by e-mail'), $t('The visitor leaves an e-mail address. With both options off the form is hidden.')),
-            ['type' => 'text', 'label' => $t('Form heading for a call-back'), 'name' => self::CFG_FORM_TITLE_PHONE, 'lang' => true],
-            ['type' => 'text', 'label' => $t('Button for a call-back'), 'name' => self::CFG_SUBMIT_PHONE, 'lang' => true, 'class' => 'fixed-width-xl'],
-            ['type' => 'text', 'label' => $t('Form heading for an e-mail reply'), 'name' => self::CFG_FORM_TITLE_EMAIL, 'lang' => true],
-            ['type' => 'text', 'label' => $t('Button for an e-mail reply'), 'name' => self::CFG_SUBMIT_EMAIL, 'lang' => true, 'class' => 'fixed-width-xl'],
-            ['type' => 'text', 'label' => $t('Call-back note during opening hours'), 'name' => self::CFG_CALLBACK_OPEN, 'lang' => true, 'desc' => $t('Under the form heading while the desk is open, e.g. when you call back.')],
-            ['type' => 'text', 'label' => $t('Call-back note outside opening hours'), 'name' => self::CFG_CALLBACK_CLOSED, 'lang' => true],
-            ['type' => 'textarea', 'label' => $t('Consent text'), 'name' => self::CFG_CONSENT, 'lang' => true, 'rows' => 3, 'desc' => $t('Next to the checkbox the visitor has to tick before sending.')],
-            ['type' => 'text', 'label' => $t('Privacy policy link text'), 'name' => self::CFG_PRIVACY_LABEL, 'lang' => true, 'class' => 'fixed-width-xl', 'desc' => $t('Shown after the consent text. Empty: no link.')],
-            [
-                'type' => 'select',
-                'label' => $t('Privacy policy page'),
-                'name' => self::CFG_PRIVACY_CMS_ID,
-                'options' => ['query' => $cmsOptions, 'id' => 'id', 'name' => 'name'],
-            ],
-            ['type' => 'text', 'label' => $t('Privacy policy address'), 'name' => self::CFG_PRIVACY_URL, 'lang' => true, 'desc' => $t('Fill in only when the policy is not a page of the shop, e.g. https://example.com/privacy. When filled in, the link leads here instead of the page above.')],
-            ['type' => 'textarea', 'label' => $t('Message after sending'), 'name' => self::CFG_SUCCESS, 'lang' => true, 'rows' => 2],
-        ];
-
-        $otherInputs = [
-            [
-                'type' => 'text',
-                'label' => $t('Notification e-mail'),
-                'name' => self::CFG_NOTIFY_EMAIL,
-                'desc' => $t('Every request from the form is sent here. Empty means no e-mail; requests are still listed in the back office.'),
-            ],
-            [
-                'type' => 'text',
-                'label' => $t('Keep submissions for'),
-                'name' => self::CFG_RETENTION_DAYS,
-                'suffix' => $t('days'),
-                'class' => 'fixed-width-sm',
-                'desc' => $t('Older submissions are deleted once a day. Enter 0 to keep them until you delete them yourself.'),
-            ],
-            [
-                'type' => 'text',
-                'label' => $t('Distance from the bottom on phones'),
-                'name' => self::CFG_OFFSET_MOBILE,
-                'suffix' => 'px',
-                'class' => 'fixed-width-sm',
-                'desc' => $t('Lifts the button above bars fixed to the bottom of the screen, from 0 to 200. Themes can also set the CSS variable --m4p-contact-offset on a page.'),
-            ],
-            [
-                'type' => 'text',
-                'label' => $t('Elements the button does not cover'),
-                'name' => self::CFG_AVOID,
-                'desc' => $t('CSS selectors separated by commas, e.g. the slider controls or the cookie banner. While the button would cover one of them, it hides until the page is scrolled.'),
-            ],
-            [
-                'type' => 'switch',
-                'label' => $t('Load the module stylesheet'),
-                'name' => self::CFG_MODULE_CSS,
-                'is_bool' => true,
-                'values' => [
-                    ['id' => 'css_on', 'value' => 1, 'label' => $t('Yes')],
-                    ['id' => 'css_off', 'value' => 0, 'label' => $t('No')],
+                'title' => $this->trans('Button and bubble', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('The label of the button in the corner of the page and the prompt next to it.', [], 'Modules.M4pcontactwidget.Admin'),
+                'fields' => [
+                    ['type' => 'ml_text', 'name' => self::CFG_LABEL, 'label' => $this->trans('Button label', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('A short label, e.g. "Contact".', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_LABEL)],
+                    ['type' => 'ml_text', 'name' => self::CFG_BUBBLE, 'label' => $this->trans('Speech bubble', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('Appears once per visit, after the customer scrolls past the first screen. An empty field turns the bubble off.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_BUBBLE)],
+                    ['type' => 'ml_text', 'name' => self::CFG_INLINE_BUTTON, 'label' => $this->trans('Button in the blocks on the page', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('In the line and card blocks from the Appearance tab, e.g. "Leave your number"; opens the contact window on the form. Without the form the button label is used.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_INLINE_BUTTON)],
                 ],
-                'desc' => $t('Turn it off when the theme styles the widget itself.'),
+            ],
+            [
+                'title' => $this->trans('Contact window', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('The heading, text and contact details the customer sees after clicking the button.', [], 'Modules.M4pcontactwidget.Admin'),
+                'fields' => [
+                    ['type' => 'ml_text', 'name' => self::CFG_TITLE, 'label' => $this->trans('Heading', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_TITLE)],
+                    ['type' => 'ml_textarea', 'name' => self::CFG_INTRO, 'label' => $this->trans('Text under the heading', [], 'Modules.M4pcontactwidget.Admin'), 'rows' => 3, 'value' => $this->langValues(self::CFG_INTRO)],
+                    ['type' => 'text', 'name' => self::CFG_PHONE, 'label' => $this->trans('Phone number', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('The number shows exactly as entered. An empty field hides the row. The phone of the sales department in the shared settings of M4P Core takes precedence.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (string) Configuration::get(self::CFG_PHONE)],
+                    ['type' => 'email', 'name' => self::CFG_EMAIL, 'label' => $this->trans('E-mail address', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('An empty field hides the row.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (string) Configuration::get(self::CFG_EMAIL)],
+                    ['type' => 'ml_text', 'name' => self::CFG_HOURS, 'label' => $this->trans('Opening hours text', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('Shown only when no hours are entered for the days of the week. An empty field hides the row.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_HOURS)],
+                ],
+            ],
+            [
+                'title' => $this->trans('Call-back form', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('Texts of the form in the contact window.', [], 'Modules.M4pcontactwidget.Admin'),
+                'fields' => [
+                    ['type' => 'ml_text', 'name' => self::CFG_FORM_TITLE_PHONE, 'label' => $this->trans('Heading – call-back', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_FORM_TITLE_PHONE)],
+                    ['type' => 'ml_text', 'name' => self::CFG_SUBMIT_PHONE, 'label' => $this->trans('Button – call-back', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_SUBMIT_PHONE)],
+                    ['type' => 'ml_text', 'name' => self::CFG_FORM_TITLE_EMAIL, 'label' => $this->trans('Heading – reply by e-mail', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_FORM_TITLE_EMAIL)],
+                    ['type' => 'ml_text', 'name' => self::CFG_SUBMIT_EMAIL, 'label' => $this->trans('Button – reply by e-mail', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_SUBMIT_EMAIL)],
+                    ['type' => 'ml_text', 'name' => self::CFG_CALLBACK_OPEN, 'label' => $this->trans('Note during opening hours', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('Under the form heading while the desk is open, e.g. when the call-back follows.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_CALLBACK_OPEN)],
+                    ['type' => 'ml_text', 'name' => self::CFG_CALLBACK_CLOSED, 'label' => $this->trans('Note outside opening hours', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_CALLBACK_CLOSED)],
+                    ['type' => 'ml_textarea', 'name' => self::CFG_CONSENT, 'label' => $this->trans('Consent text', [], 'Modules.M4pcontactwidget.Admin'), 'rows' => 3, 'help' => $this->trans('Next to the checkbox the customer has to tick before sending.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_CONSENT)],
+                    ['type' => 'ml_text', 'name' => self::CFG_PRIVACY_LABEL, 'label' => $this->trans('Privacy policy link text', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('Shown after the consent text. An empty field: no link.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_PRIVACY_LABEL)],
+                    ['type' => 'select', 'name' => self::CFG_PRIVACY_CMS_ID, 'label' => $this->trans('Privacy policy page', [], 'Modules.M4pcontactwidget.Admin'), 'options' => $cmsOptions, 'value' => (int) Configuration::get(self::CFG_PRIVACY_CMS_ID)],
+                    ['type' => 'ml_text', 'name' => self::CFG_PRIVACY_URL, 'label' => $this->trans('Privacy policy address', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('Fill in only when the policy is not a page of the shop, e.g. https://example.com/privacy. The address replaces the page selected above.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => $this->langValues(self::CFG_PRIVACY_URL)],
+                    ['type' => 'ml_textarea', 'name' => self::CFG_SUCCESS, 'label' => $this->trans('Message after sending', [], 'Modules.M4pcontactwidget.Admin'), 'rows' => 2, 'value' => $this->langValues(self::CFG_SUCCESS)],
+                ],
             ],
         ];
-
-        $fields_form = [
-            'form' => [
-                'legend' => ['title' => $t('Contact widget'), 'icon' => 'icon-cogs'],
-                'description' => Shop::isFeatureActive() ? $t('The settings belong to the shop selected above.') : '',
-                'input' => $inputs,
-                'submit' => ['title' => $t('Save'), 'name' => 'submitM4pContactWidget'],
-            ],
-        ];
-        $callback_form = [
-            'form' => [
-                'legend' => ['title' => $t('Call-back form'), 'icon' => 'icon-envelope'],
-                'input' => $formInputs,
-                'submit' => ['title' => $t('Save'), 'name' => 'submitM4pContactWidget'],
-            ],
-        ];
-        $other_form = [
-            'form' => [
-                'legend' => ['title' => $t('Notifications and display'), 'icon' => 'icon-cogs'],
-                'input' => $otherInputs,
-                'submit' => ['title' => $t('Save'), 'name' => 'submitM4pContactWidget'],
-            ],
-        ];
-        $hours_form = [
-            'form' => [
-                'legend' => ['title' => $t('Opening hours'), 'icon' => 'icon-time'],
-                'description' => $t('The button shows whether the desk is open now, counted in the shop time zone.'),
-                'input' => array_merge($hourInputs, [[
-                    'type' => 'textarea',
-                    'label' => $t('Exceptions'),
-                    'name' => self::CFG_EXCEPTIONS,
-                    'rows' => 4,
-                    'desc' => $t('One date per line, e.g. 2026-12-24 8:00-12:00 or 2026-12-25 closed. The next two weeks show in the panel.'),
-                ]]),
-                'submit' => ['title' => $t('Save'), 'name' => 'submitM4pContactWidget'],
-            ],
-        ];
-
-        $helper = new HelperForm();
-        $helper->module = $this;
-        $helper->name_controller = $this->name;
-        $helper->token = Tools::getAdminTokenLite('AdminModules');
-        $helper->currentIndex = AdminController::$currentIndex . '&configure=' . $this->name;
-        $helper->submit_action = 'submitM4pContactWidget';
-        $helper->default_form_language = (int) $this->context->language->id;
-        $helper->languages = $this->context->controller->getLanguages();
-        $helper->fields_value = [
-            self::CFG_PRIVACY_CMS_ID => (int) Configuration::get(self::CFG_PRIVACY_CMS_ID),
-            self::CFG_NOTIFY_EMAIL => (string) Configuration::get(self::CFG_NOTIFY_EMAIL),
-            self::CFG_RETENTION_DAYS => (int) Configuration::get(self::CFG_RETENTION_DAYS),
-            self::CFG_PHONE => (string) Configuration::get(self::CFG_PHONE),
-            self::CFG_EMAIL => (string) Configuration::get(self::CFG_EMAIL),
-            self::CFG_MODULE_CSS => (int) Configuration::get(self::CFG_MODULE_CSS),
-            self::CFG_OFFSET_MOBILE => (int) Configuration::get(self::CFG_OFFSET_MOBILE),
-            self::CFG_AVOID => (string) Configuration::get(self::CFG_AVOID),
-            self::CFG_EXCEPTIONS => (string) Configuration::get(self::CFG_EXCEPTIONS),
-        ];
-        foreach (self::SWITCH_KEYS as $key) {
-            $helper->fields_value[$key] = (int) Configuration::get($key);
-        }
-        $hiddenPages = $this->hiddenPages();
-        foreach (array_keys(self::PAGE_GROUPS) as $group) {
-            $helper->fields_value[self::CFG_HIDDEN_PAGES . '_' . $group] = in_array($group, $hiddenPages, true);
-        }
-        foreach (M4pContactSchedule::parseWeek((string) Configuration::get(self::CFG_SCHEDULE)) as $day => $range) {
-            $helper->fields_value['m4p_hours_' . $day] = $range ? $this->displayTime($range[0]) . '-' . $this->displayTime($range[1]) : '';
-        }
-        foreach (self::LANG_KEYS as $key) {
-            foreach (Language::getLanguages(false) as $language) {
-                $helper->fields_value[$key][(int) $language['id_lang']] = (string) Configuration::get($key, (int) $language['id_lang']);
-            }
-        }
-
-        return $helper->generateForm([$fields_form, $callback_form, $hours_form, $other_form]);
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<int, array<string, mixed>>
      */
-    private function switchInput(string $name, string $label, string $desc = ''): array
+    private function lookCards(): array
     {
         return [
-            'type' => 'switch',
-            'label' => $label,
-            'name' => $name,
-            'is_bool' => true,
-            'values' => [
-                ['id' => $name . '_on', 'value' => 1, 'label' => $this->trans('Yes', [], 'Modules.M4pcontactwidget.Admin')],
-                ['id' => $name . '_off', 'value' => 0, 'label' => $this->trans('No', [], 'Modules.M4pcontactwidget.Admin')],
+            [
+                'title' => $this->trans('Places on the page', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('Several places can show at once; each opens the same contact window. The cart and the checkout of the theme may already have their own help line – switch the cart place on only when it does not.', [], 'Modules.M4pcontactwidget.Admin'),
+                'fields' => [$this->placesField()],
             ],
-            'desc' => $desc,
+            [
+                'title' => $this->trans('Button position', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('Where the floating button sits at each screen width. Choose the corner on the sketch and enter the distance from the two edges.', [], 'Modules.M4pcontactwidget.Admin'),
+                'fields' => [$this->positionField()],
+            ],
+            [
+                'title' => $this->trans('What the widget shows', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('Parts of the button and of the contact window.', [], 'Modules.M4pcontactwidget.Admin'),
+                'layout' => 'rows',
+                'fields' => [
+                    ['type' => 'switch', 'name' => self::CFG_FAB_STATUS, 'label' => $this->trans('Show the hours on the button', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('Next to the label: whether the desk is open now, or when it opens. Off: the label alone.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (int) Configuration::get(self::CFG_FAB_STATUS)],
+                    ['type' => 'switch', 'name' => self::CFG_SHOW_PHONE, 'label' => $this->trans('Phone in the window', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('The number from the Content tab.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (int) Configuration::get(self::CFG_SHOW_PHONE)],
+                    ['type' => 'switch', 'name' => self::CFG_SHOW_EMAIL, 'label' => $this->trans('E-mail address in the window', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('The address from the Content tab.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (int) Configuration::get(self::CFG_SHOW_EMAIL)],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function behaviourCards(): array
+    {
+        $week = M4pContactSchedule::parseWeek((string) Configuration::get(self::CFG_SCHEDULE));
+        $hours = [];
+        foreach (range(1, 7) as $day) {
+            $range = $week[$day] ?? null;
+            $hours[] = [
+                'type' => 'text',
+                'name' => 'm4p_hours_' . $day,
+                'label' => $this->longDay($day),
+                'narrow' => true,
+                'placeholder' => $this->trans('Closed', [], 'Modules.M4pcontactwidget.Admin'),
+                'value' => $range ? $this->displayTime($range[0]) . '-' . $this->displayTime($range[1]) : '',
+            ];
+        }
+        $hiddenPages = $this->hiddenPages();
+        $pages = [];
+        foreach ($this->pageGroupOptions() as $option) {
+            $pages[] = [
+                'name' => self::CFG_HIDDEN_PAGES . '_' . $option['id'],
+                'label' => $option['name'],
+                'checked' => in_array($option['id'], $hiddenPages, true),
+            ];
+        }
+
+        return [
+            [
+                'title' => $this->trans('Call-back form', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('How the customer leaves their details.', [], 'Modules.M4pcontactwidget.Admin'),
+                'layout' => 'rows',
+                'fields' => [
+                    ['type' => 'switch', 'name' => self::CFG_FORM_PHONE, 'label' => $this->trans('Call-back by phone', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('The visitor leaves a phone number.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (int) Configuration::get(self::CFG_FORM_PHONE)],
+                    ['type' => 'switch', 'name' => self::CFG_FORM_EMAIL, 'label' => $this->trans('Reply by e-mail', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('The visitor leaves an e-mail address. With both options off the form is hidden.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (int) Configuration::get(self::CFG_FORM_EMAIL)],
+                ],
+            ],
+            [
+                'title' => $this->trans('Opening hours', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('Enter from–to, e.g. 7:30-16:00; an empty day means the desk is closed. The button shows whether the desk is open now, in the shop time zone. With no day filled in, the button shows no status and the window shows the opening hours text from the Content tab. The hours of the sales department in M4P Core take precedence when set.', [], 'Modules.M4pcontactwidget.Admin'),
+                'layout' => 'rows',
+                'fields' => $hours,
+            ],
+            [
+                'title' => $this->trans('Exceptions to the hours', [], 'Modules.M4pcontactwidget.Admin'),
+                'fields' => [
+                    ['type' => 'textarea', 'name' => self::CFG_EXCEPTIONS, 'label' => $this->trans('Exceptions', [], 'Modules.M4pcontactwidget.Admin'), 'rows' => 4, 'help' => $this->trans('One date per line, e.g. 2026-12-24 8:00-12:00 or 2026-12-25 closed. The window shows the next two weeks.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (string) Configuration::get(self::CFG_EXCEPTIONS)],
+                ],
+            ],
+            [
+                'title' => $this->trans('Pages where the widget is hidden', [], 'Modules.M4pcontactwidget.Admin'),
+                'fields' => [
+                    ['type' => 'checklist', 'name' => self::CFG_HIDDEN_PAGES, 'label' => $this->trans('Hide the widget on', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('Applies to the floating button only. The places on the page from the Appearance tab show wherever they are switched on.', [], 'Modules.M4pcontactwidget.Admin'), 'items' => $pages],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function advancedCards(): array
+    {
+        $retentionHelp = $this->trans('Older submissions are deleted once a day. Enter 0 to keep them until they are deleted by hand.', [], 'Modules.M4pcontactwidget.Admin');
+        $lastPurge = (int) Configuration::get(self::CFG_LAST_PURGE);
+        if ($lastPurge > 0) {
+            $retentionHelp .= ' ' . $this->trans('Last clean-up: %date%.', ['%date%' => Tools::displayDate(date('Y-m-d H:i:s', $lastPurge))], 'Modules.M4pcontactwidget.Admin');
+        }
+
+        return [
+            [
+                'title' => $this->trans('Notifications and data', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('Where the requests go and how long they are kept.', [], 'Modules.M4pcontactwidget.Admin'),
+                'fields' => [
+                    ['type' => 'email', 'name' => self::CFG_NOTIFY_EMAIL, 'label' => $this->trans('Notification e-mail', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('Every request from the form is sent here. Empty means no e-mail; requests are still listed in the back office.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (string) Configuration::get(self::CFG_NOTIFY_EMAIL)],
+                    ['type' => 'number', 'name' => self::CFG_RETENTION_DAYS, 'label' => $this->trans('Keep submissions for', [], 'Modules.M4pcontactwidget.Admin'), 'unit' => $this->trans('days', [], 'Modules.M4pcontactwidget.Admin'), 'min' => 0, 'help' => $retentionHelp, 'value' => (int) Configuration::get(self::CFG_RETENTION_DAYS)],
+                ],
+            ],
+            [
+                'title' => $this->trans('Display on the page', [], 'Modules.M4pcontactwidget.Admin'),
+                'desc' => $this->trans('For themes in which the button collides with other elements.', [], 'Modules.M4pcontactwidget.Admin'),
+                'fields' => [
+                    ['type' => 'text', 'name' => self::CFG_AVOID, 'label' => $this->trans('Elements the button does not cover', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('CSS selectors separated by commas, e.g. the slider controls or the cookie banner. While the button would cover one of them, it hides until the page is scrolled.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (string) Configuration::get(self::CFG_AVOID)],
+                    ['type' => 'switch', 'name' => self::CFG_MODULE_CSS, 'label' => $this->trans('Module stylesheet', [], 'Modules.M4pcontactwidget.Admin'), 'on_label' => $this->trans('Loaded', [], 'Modules.M4pcontactwidget.Admin'), 'off_label' => $this->trans('Off', [], 'Modules.M4pcontactwidget.Admin'), 'help' => $this->trans('Turn it off when the theme styles the widget itself.', [], 'Modules.M4pcontactwidget.Admin'), 'value' => (int) Configuration::get(self::CFG_MODULE_CSS)],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * The table of places: the floating button first, then one row per hook.
+     *
+     * @return array<string, mixed>
+     */
+    private function placesField(): array
+    {
+        $labels = [
+            'floating' => [$this->trans('Floating button', [], 'Modules.M4pcontactwidget.Admin'), $this->trans('In the corner of every page, except the pages hidden in the Behaviour tab', [], 'Modules.M4pcontactwidget.Admin')],
+            'product_buy' => [$this->trans('Product page – under the "Add to cart" button', [], 'Modules.M4pcontactwidget.Admin'), ''],
+            'product_help' => [$this->trans('Product page – in the help box', [], 'Modules.M4pcontactwidget.Admin'), $this->trans('Under the buy box; the help box module may already show a phone there', [], 'Modules.M4pcontactwidget.Admin')],
+            'cart' => [$this->trans('Cart – under the summary', [], 'Modules.M4pcontactwidget.Admin'), $this->trans('Only where the theme shows the modules of this place', [], 'Modules.M4pcontactwidget.Admin')],
+            'account' => [$this->trans('Customer account', [], 'Modules.M4pcontactwidget.Admin'), $this->trans('Only where the theme shows the modules of this place', [], 'Modules.M4pcontactwidget.Admin')],
+            'not_found' => [$this->trans('Page not found (404)', [], 'Modules.M4pcontactwidget.Admin'), $this->trans('Also an empty search or category', [], 'Modules.M4pcontactwidget.Admin')],
+            'footer' => [$this->trans('Above the footer', [], 'Modules.M4pcontactwidget.Admin'), ''],
+            'banner' => [$this->trans('Strip above the header', [], 'Modules.M4pcontactwidget.Admin'), ''],
+        ];
+        $styles = [
+            ['value' => 'button', 'label' => $this->trans('Button', [], 'Modules.M4pcontactwidget.Admin')],
+            ['value' => 'line', 'label' => $this->trans('Line', [], 'Modules.M4pcontactwidget.Admin')],
+            ['value' => 'card', 'label' => $this->trans('Card', [], 'Modules.M4pcontactwidget.Admin')],
+        ];
+        $rows = [];
+        foreach ($this->places() as $place => $settings) {
+            $row = [
+                'id' => $place,
+                'label' => $labels[$place][0],
+                'values' => ['on' => $settings['on'], 'style' => $settings['style']],
+                'static' => ['place' => $labels[$place][0]],
+                'sub' => $labels[$place][1],
+            ];
+            if ($place === 'floating') {
+                $row['static']['style'] = $this->trans('Button in the corner', [], 'Modules.M4pcontactwidget.Admin');
+                $row['hidden'] = ['style' => 'button'];
+            }
+            $rows[] = $row;
+        }
+
+        return [
+            'type' => 'table',
+            'name' => self::CFG_PLACES,
+            'label' => $this->trans('Places', [], 'Modules.M4pcontactwidget.Admin'),
+            'help' => $this->trans('Button: opens the contact window. Line: phone, today\'s hours and a link to the form. Card: heading, phone, hours and a button to the form. Themes can also place a block with {widget name=\'m4p_contactwidget\' style=\'card\'} (style: button, line or card) or with the displayM4pContact hook.', [], 'Modules.M4pcontactwidget.Admin'),
+            'columns' => [
+                ['key' => 'place', 'label' => $this->trans('Place', [], 'Modules.M4pcontactwidget.Admin'), 'type' => 'static'],
+                ['key' => 'on', 'label' => $this->trans('Show', [], 'Modules.M4pcontactwidget.Admin'), 'type' => 'switch'],
+                ['key' => 'style', 'label' => $this->trans('Look', [], 'Modules.M4pcontactwidget.Admin'), 'type' => 'select', 'options' => $styles],
+            ],
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * The position editor: the widths of m4p_core (read-only here) with the module's extra widths, or the module's
+     * own list without m4p_core.
+     *
+     * @return array<string, mixed>
+     */
+    private function positionField(): array
+    {
+        $core = M4pContactPositions::coreWidths() !== null;
+        $rows = M4pContactPositions::rows();
+        $widths = [];
+        foreach ($rows as $i => $row) {
+            $next = isset($rows[$i + 1]) ? (int) $rows[$i + 1]['min'] : null;
+            $widths[] = $this->positionWidth((string) $row['key'], $row, $next, $core);
+        }
+        $newWidth = $this->positionWidth('__ROW__', [
+            'key' => '',
+            'label' => $this->trans('New width', [], 'Modules.M4pcontactwidget.Admin'),
+            'min' => 1600,
+            'source' => 'own',
+            'extra' => 1,
+        ] + M4pContactPositions::defaultPosition(1600), null, $core);
+
+        return [
+            'type' => 'position',
+            'name' => M4pContactPositions::CFG_POSITIONS,
+            'label' => $this->trans('Screen width', [], 'Modules.M4pcontactwidget.Admin'),
+            'help' => $this->trans('Each width applies from its starting width up to the next one. Hiding the button at a width keeps the blocks on the page working.', [], 'Modules.M4pcontactwidget.Admin'),
+            'target_label' => $this->trans('Contact button', [], 'Modules.M4pcontactwidget.Admin'),
+            'max_y' => M4pContactPositions::MAX_Y_PX,
+            'max_x' => M4pContactPositions::MAX_X_PX,
+            'label_max' => M4pContactPositions::LABEL_MAX_CHARS,
+            'width_max' => M4pContactPositions::WIDTH_MAX_PX,
+            'widths' => $widths,
+            'add' => [
+                'label' => $this->trans('Add a width', [], 'Modules.M4pcontactwidget.Admin'),
+                'max' => M4pContactPositions::MAX_WIDTHS,
+                'width' => $newWidth,
+            ],
+            'link' => $core ? ['label' => $this->trans('Change the widths in M4P Core', [], 'Modules.M4pcontactwidget.Admin'), 'url' => $this->context->link->getAdminLink('AdminM4pCoreSettings') . '&section=breakpoints'] : null,
+            'on_label' => $this->trans('Shown', [], 'Modules.M4pcontactwidget.Admin'),
+            'off_label' => $this->trans('Hidden', [], 'Modules.M4pcontactwidget.Admin'),
+            'i18n' => [
+                'top' => $this->trans('Top', [], 'Modules.M4pcontactwidget.Admin'),
+                'right' => $this->trans('Right', [], 'Modules.M4pcontactwidget.Admin'),
+                'bottom' => $this->trans('Bottom', [], 'Modules.M4pcontactwidget.Admin'),
+                'left' => $this->trans('Left', [], 'Modules.M4pcontactwidget.Admin'),
+                'auto' => 'auto',
+                'corner' => $this->trans('Corner', [], 'Modules.M4pcontactwidget.Admin'),
+                'corners' => [
+                    'top-left' => $this->trans('Top left corner', [], 'Modules.M4pcontactwidget.Admin'),
+                    'top-right' => $this->trans('Top right corner', [], 'Modules.M4pcontactwidget.Admin'),
+                    'bottom-left' => $this->trans('Bottom left corner', [], 'Modules.M4pcontactwidget.Admin'),
+                    'bottom-right' => $this->trans('Bottom right corner', [], 'Modules.M4pcontactwidget.Admin'),
+                ],
+                'show' => $this->trans('Show the button at this width', [], 'Modules.M4pcontactwidget.Admin'),
+                'name' => $this->trans('Name', [], 'Modules.M4pcontactwidget.Admin'),
+                'from' => $this->trans('From width', [], 'Modules.M4pcontactwidget.Admin'),
+                'remove' => $this->trans('Delete width', [], 'Modules.M4pcontactwidget.Admin'),
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row a row of M4pContactPositions::rows()
+     *
+     * @return array<string, mixed>
+     */
+    private function positionWidth(string $index, array $row, ?int $nextMinPx, bool $core): array
+    {
+        [$vSide, $hSide] = explode('-', (string) $row['corner']);
+        $fromCore = $row['source'] === 'core';
+
+        return [
+            'index' => $index,
+            'label' => (string) $row['label'],
+            'min' => (int) $row['min'],
+            'own' => !$fromCore,
+            'note' => $this->trans('From %width% px – a width of M4P Core', ['%width%' => (int) $row['min']], 'Modules.M4pcontactwidget.Admin'),
+            'corner' => (string) $row['corner'],
+            'v_side' => $vSide,
+            'h_side' => $hSide,
+            'y' => (int) $row['y'],
+            'x' => (int) $row['x'],
+            'show' => (bool) $row['show'],
+            'viewport' => M4pContactPositions::viewport((int) $row['min'], $nextMinPx),
+            'target' => M4pContactPositions::targetSize((int) $row['min']),
+            'hidden' => ['key' => (string) $row['key'], 'source' => $fromCore ? 'core' : 'own', 'extra' => $core ? 1 : (int) $row['extra']],
         ];
     }
 

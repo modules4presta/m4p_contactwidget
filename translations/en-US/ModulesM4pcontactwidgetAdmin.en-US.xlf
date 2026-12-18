@@ -18,10 +18,6 @@
         <source>Contact widget requests</source>
         <target>Contact widget requests</target>
       </trans-unit>
-      <trans-unit id="5534ad0d46d41b6ce409ef8c8ffd8386">
-        <source>Requests sent from the widget are listed in Customers &gt; %link%.</source>
-        <target>Requests sent from the widget are listed in Customers &gt; %link%.</target>
-      </trans-unit>
       <trans-unit id="d11f83faa9a91703b28a71c4539f82eb">
         <source>That e-mail address is not valid, so nothing was saved.</source>
         <target>That e-mail address is not valid, so nothing was saved.</target>
@@ -38,10 +34,6 @@
         <source>Write each exception on its own line as a date and hours, e.g. 2026-12-24 8:00-12:00, or a date and "closed". Nothing was saved.</source>
         <target>Write each exception on its own line as a date and hours, e.g. 2026-12-24 8:00-12:00, or a date and "closed". Nothing was saved.</target>
       </trans-unit>
-      <trans-unit id="fba03976be6d1d408890a1fc3652df2c">
-        <source>Enter the distance on phones as a number from 0 to 200. Nothing was saved.</source>
-        <target>Enter the distance on phones as a number from 0 to 200. Nothing was saved.</target>
-      </trans-unit>
       <trans-unit id="cfa20c2be6a2df5b8c1a0abac15b20ca">
         <source>Enter the privacy policy address in full, starting with https://, or leave it empty. Nothing was saved.</source>
         <target>Enter the privacy policy address in full, starting with https://, or leave it empty. Nothing was saved.</target>
@@ -49,14 +41,6 @@
       <trans-unit id="f38f5974cdc23279ffe6d203641a8bdf">
         <source>Settings updated.</source>
         <target>Settings updated.</target>
-      </trans-unit>
-      <trans-unit id="93cba07454f06a4a960172bbd6e2a435">
-        <source>Yes</source>
-        <target>Yes</target>
-      </trans-unit>
-      <trans-unit id="bafd7322c6e97d25b6299b5d6fe8920b">
-        <source>No</source>
-        <target>No</target>
       </trans-unit>
       <trans-unit id="7b19b37e7fc3dfe3c3e1ad5b84c7f565">
         <source>Home page</source>
@@ -122,10 +106,6 @@
         <source>Closed</source>
         <target>Closed</target>
       </trans-unit>
-      <trans-unit id="efafa28f87e776eb2b75b50656a99225">
-        <source>From–to, e.g. 7:30-16:00. Empty: closed that day. With no day filled in, the button shows no status and the panel shows the opening hours text instead. The hours of the sales department in M4P Core replace these when set.</source>
-        <target>From–to, e.g. 7:30-16:00. Empty: closed that day. With no day filled in, the button shows no status and the panel shows the opening hours text instead. The hours of the sales department in M4P Core replace these when set.</target>
-      </trans-unit>
       <trans-unit id="930800441b7ceea300e3cb6f6a264b71">
         <source>Button label</source>
         <target>Button label</target>
@@ -133,10 +113,6 @@
       <trans-unit id="4eb4f272d11bf185669b11da4c52b933">
         <source>Show the hours on the button</source>
         <target>Show the hours on the button</target>
-      </trans-unit>
-      <trans-unit id="aefb09ef0e0f84766720be2a280c0014">
-        <source>Open now or the next opening time next to the label, with the status dot. Off: the label alone.</source>
-        <target>Open now or the next opening time next to the label, with the status dot. Off: the label alone.</target>
       </trans-unit>
       <trans-unit id="0101316665d4f82adaa26d86fbbb2d6e">
         <source>Heading</source>
@@ -146,37 +122,17 @@
         <source>Text under the heading</source>
         <target>Text under the heading</target>
       </trans-unit>
-      <trans-unit id="498fc876a39ebb2568d47d0f09e6c216">
-        <source>Show the phone</source>
-        <target>Show the phone</target>
-      </trans-unit>
       <trans-unit id="bcc254b55c4a1babdf1dcb82c207506b">
         <source>Phone</source>
         <target>Phone</target>
-      </trans-unit>
-      <trans-unit id="6b95a2011ab7abd2a338d227b13c8aef">
-        <source>Shown as written; the link dials the digits. Empty hides the row. The phone of the sales department in M4P Core replaces it when set.</source>
-        <target>Shown as written; the link dials the digits. Empty hides the row. The phone of the sales department in M4P Core replaces it when set.</target>
-      </trans-unit>
-      <trans-unit id="4f28eb624f26bccf7e07fa424bed03c5">
-        <source>Show the e-mail</source>
-        <target>Show the e-mail</target>
       </trans-unit>
       <trans-unit id="1e884e3078d9978e216a027ecd57fb34">
         <source>E-mail</source>
         <target>E-mail</target>
       </trans-unit>
-      <trans-unit id="903b75abe4d554c682317c1834472199">
-        <source>Empty hides the row.</source>
-        <target>Empty hides the row.</target>
-      </trans-unit>
       <trans-unit id="cf243428972dfb86dc8340ee8e8ca6ce">
         <source>Opening hours text</source>
         <target>Opening hours text</target>
-      </trans-unit>
-      <trans-unit id="68d1d4d43c0033715ac1b2931922c63a">
-        <source>Shown only when no weekly hours are set below. Empty hides the row.</source>
-        <target>Shown only when no weekly hours are set below. Empty hides the row.</target>
       </trans-unit>
       <trans-unit id="7acb6dea2173063c205b2b1de87c7576">
         <source>Hide the widget on</source>
@@ -185,10 +141,6 @@
       <trans-unit id="7d20f64b783f57787daf965663038c1f">
         <source>Speech bubble</source>
         <target>Speech bubble</target>
-      </trans-unit>
-      <trans-unit id="b075ec4ffbc7ad30c8d89b00e4f8af83">
-        <source>Shown next to the button once per visit, after the visitor scrolls past the first screen. Empty turns it off.</source>
-        <target>Shown next to the button once per visit, after the visitor scrolls past the first screen. Empty turns it off.</target>
       </trans-unit>
       <trans-unit id="dbf9957d188de4e879757024d84c1e67">
         <source>Call-back by phone</source>
@@ -206,49 +158,13 @@
         <source>The visitor leaves an e-mail address. With both options off the form is hidden.</source>
         <target>The visitor leaves an e-mail address. With both options off the form is hidden.</target>
       </trans-unit>
-      <trans-unit id="550a64873e9da13bb0f44d0ea3dd3dd5">
-        <source>Form heading for a call-back</source>
-        <target>Form heading for a call-back</target>
-      </trans-unit>
-      <trans-unit id="a2aa80da5e4abe39e1ab8f210f7b8aca">
-        <source>Button for a call-back</source>
-        <target>Button for a call-back</target>
-      </trans-unit>
-      <trans-unit id="56e4220d5794ebec727df0957434c113">
-        <source>Form heading for an e-mail reply</source>
-        <target>Form heading for an e-mail reply</target>
-      </trans-unit>
-      <trans-unit id="f83cebfdcfeaf4e2b0017b37eca4c015">
-        <source>Button for an e-mail reply</source>
-        <target>Button for an e-mail reply</target>
-      </trans-unit>
-      <trans-unit id="60708a089b7e47b1ece89508685002d3">
-        <source>Call-back note during opening hours</source>
-        <target>Call-back note during opening hours</target>
-      </trans-unit>
-      <trans-unit id="eb6b69ed59a4c39f1ccbcc49ae108b24">
-        <source>Under the form heading while the desk is open, e.g. when you call back.</source>
-        <target>Under the form heading while the desk is open, e.g. when you call back.</target>
-      </trans-unit>
-      <trans-unit id="c7b279aebbf02429853059d2068d050c">
-        <source>Call-back note outside opening hours</source>
-        <target>Call-back note outside opening hours</target>
-      </trans-unit>
       <trans-unit id="5cc4a637debb99b0ec85116ed94a0e3f">
         <source>Consent text</source>
         <target>Consent text</target>
       </trans-unit>
-      <trans-unit id="7550e88cf1302615c4f4f28b74b6352f">
-        <source>Next to the checkbox the visitor has to tick before sending.</source>
-        <target>Next to the checkbox the visitor has to tick before sending.</target>
-      </trans-unit>
       <trans-unit id="bbc58d52503cc500c4927cac9f86512c">
         <source>Privacy policy link text</source>
         <target>Privacy policy link text</target>
-      </trans-unit>
-      <trans-unit id="3ba39e057306f5de260670a06d51d5be">
-        <source>Shown after the consent text. Empty: no link.</source>
-        <target>Shown after the consent text. Empty: no link.</target>
       </trans-unit>
       <trans-unit id="3b75aac75dc5f26614dab746da7b081d">
         <source>Privacy policy page</source>
@@ -257,10 +173,6 @@
       <trans-unit id="fd574ba5a53db25847b3bc38df2d9235">
         <source>Privacy policy address</source>
         <target>Privacy policy address</target>
-      </trans-unit>
-      <trans-unit id="4cf9635c597d6ed7da33c4eeb0f2e650">
-        <source>Fill in only when the policy is not a page of the shop, e.g. https://example.com/privacy. When filled in, the link leads here instead of the page above.</source>
-        <target>Fill in only when the policy is not a page of the shop, e.g. https://example.com/privacy. When filled in, the link leads here instead of the page above.</target>
       </trans-unit>
       <trans-unit id="8da5e2af06a0859c5fb3f7c91dc2c970">
         <source>Message after sending</source>
@@ -282,18 +194,6 @@
         <source>days</source>
         <target>days</target>
       </trans-unit>
-      <trans-unit id="0ab2f47a3ec6f003712c5a635f67b0e5">
-        <source>Older submissions are deleted once a day. Enter 0 to keep them until you delete them yourself.</source>
-        <target>Older submissions are deleted once a day. Enter 0 to keep them until you delete them yourself.</target>
-      </trans-unit>
-      <trans-unit id="35947f04c5e7c822a4e5a2107dcd64cf">
-        <source>Distance from the bottom on phones</source>
-        <target>Distance from the bottom on phones</target>
-      </trans-unit>
-      <trans-unit id="c36ad32aa527964d59796ac008a101a3">
-        <source>Lifts the button above bars fixed to the bottom of the screen, from 0 to 200. Themes can also set the CSS variable --m4p-contact-offset on a page.</source>
-        <target>Lifts the button above bars fixed to the bottom of the screen, from 0 to 200. Themes can also set the CSS variable --m4p-contact-offset on a page.</target>
-      </trans-unit>
       <trans-unit id="15d899b0c3f22d0eb92c47674179e617">
         <source>Elements the button does not cover</source>
         <target>Elements the button does not cover</target>
@@ -301,10 +201,6 @@
       <trans-unit id="d63701604800493cdf4011013b4d521f">
         <source>CSS selectors separated by commas, e.g. the slider controls or the cookie banner. While the button would cover one of them, it hides until the page is scrolled.</source>
         <target>CSS selectors separated by commas, e.g. the slider controls or the cookie banner. While the button would cover one of them, it hides until the page is scrolled.</target>
-      </trans-unit>
-      <trans-unit id="c47746fa7da6748f28b6c3da52885908">
-        <source>Load the module stylesheet</source>
-        <target>Load the module stylesheet</target>
       </trans-unit>
       <trans-unit id="b144f9cbdce75ec35cf8f6ccda4a8b0c">
         <source>Turn it off when the theme styles the widget itself.</source>
@@ -314,33 +210,17 @@
         <source>The settings belong to the shop selected above.</source>
         <target>The settings belong to the shop selected above.</target>
       </trans-unit>
-      <trans-unit id="c9cc8cce247e49bae79f15173ce97354">
-        <source>Save</source>
-        <target>Save</target>
-      </trans-unit>
       <trans-unit id="c926712e31d75e1fa24017a3162f1998">
         <source>Call-back form</source>
         <target>Call-back form</target>
-      </trans-unit>
-      <trans-unit id="ae5e1951993e0900f7aedba62157797c">
-        <source>Notifications and display</source>
-        <target>Notifications and display</target>
       </trans-unit>
       <trans-unit id="80a0c205cd57b22fca7f174253870300">
         <source>Opening hours</source>
         <target>Opening hours</target>
       </trans-unit>
-      <trans-unit id="74040bd8f7e171fd1636763d27a9d7f0">
-        <source>The button shows whether the desk is open now, counted in the shop time zone.</source>
-        <target>The button shows whether the desk is open now, counted in the shop time zone.</target>
-      </trans-unit>
       <trans-unit id="d5f1381c5f97f928df4ef8d18c2a27c0">
         <source>Exceptions</source>
         <target>Exceptions</target>
-      </trans-unit>
-      <trans-unit id="da1e7caae0eefebafb249465651edca2">
-        <source>One date per line, e.g. 2026-12-24 8:00-12:00 or 2026-12-25 closed. The next two weeks show in the panel.</source>
-        <target>One date per line, e.g. 2026-12-24 8:00-12:00 or 2026-12-25 closed. The next two weeks show in the panel.</target>
       </trans-unit>
       <trans-unit id="051c0d593530ca8b1fe07fe3790c69c5">
         <source>New request from the contact widget</source>
@@ -381,6 +261,586 @@
       <trans-unit id="4af3a3ff896e236e43d0cc7bf4bd2d7f">
         <source>Delete the selected requests?</source>
         <target>Delete the selected requests?</target>
+      </trans-unit>
+      <trans-unit id="0ba20ce61916215d90592c00e3df55ed">
+        <source>A button in the corner of the shop through which customers call, write or leave a number to be called back.</source>
+        <target>A button in the corner of the shop through which customers call, write or leave a number to be called back.</target>
+      </trans-unit>
+      <trans-unit id="00d23a76e43b46dae9ec7aa9dcbebb32">
+        <source>Enabled</source>
+        <target>Enabled</target>
+      </trans-unit>
+      <trans-unit id="b9f5c797ebbf55adccdd8539a65a0241">
+        <source>Disabled</source>
+        <target>Disabled</target>
+      </trans-unit>
+      <trans-unit id="5b6cf869265c13af8566f192b4ab3d2a">
+        <source>Documentation</source>
+        <target>Documentation</target>
+      </trans-unit>
+      <trans-unit id="c112bb3542e98308d12d5ecb10a67abc">
+        <source>Changes</source>
+        <target>Changes</target>
+      </trans-unit>
+      <trans-unit id="6a26f548831e6a8c26bfbbd9f6ec61e0">
+        <source>Help</source>
+        <target>Help</target>
+      </trans-unit>
+      <trans-unit id="f15c1cae7882448b3fb0404682e17e61">
+        <source>Content</source>
+        <target>Content</target>
+      </trans-unit>
+      <trans-unit id="a1c58e94227389415de133efdf78ea6e">
+        <source>Appearance</source>
+        <target>Appearance</target>
+      </trans-unit>
+      <trans-unit id="1f07afd3bc8c1e38425daf4959fffdf1">
+        <source>Behaviour</source>
+        <target>Behaviour</target>
+      </trans-unit>
+      <trans-unit id="9b6545e4cea9b4ad4979d41bb9170e2b">
+        <source>Advanced</source>
+        <target>Advanced</target>
+      </trans-unit>
+      <trans-unit id="47ce62915ed55c7b8da0539e747b84a7">
+        <source>Module state</source>
+        <target>Module state</target>
+      </trans-unit>
+      <trans-unit id="f4f70727dc34561dfde1a3c529b6205c">
+        <source>Settings</source>
+        <target>Settings</target>
+      </trans-unit>
+      <trans-unit id="2e44a5afa5ff6afd4479bc765f034763">
+        <source>Changed fields: %count%</source>
+        <target>Changed fields: %count%</target>
+      </trans-unit>
+      <trans-unit id="eedf6b8bfc83284c3294ec4b38188e8a">
+        <source>Saving…</source>
+        <target>Saving…</target>
+      </trans-unit>
+      <trans-unit id="98313f623bb6f464b9a154eca0b99bf3">
+        <source>Discard changes</source>
+        <target>Discard changes</target>
+      </trans-unit>
+      <trans-unit id="daa6b483e9f6ca081ec7e0b4a352f9e9">
+        <source>Save changes</source>
+        <target>Save changes</target>
+      </trans-unit>
+      <trans-unit id="4c41e0bd957698b58100a5c687d757d9">
+        <source>Select all</source>
+        <target>Select all</target>
+      </trans-unit>
+      <trans-unit id="42ffc0d055dd635b2658500500851838">
+        <source>Selected %checked% of %total%</source>
+        <target>Selected %checked% of %total%</target>
+      </trans-unit>
+      <trans-unit id="b5575ccbb46aebc720b22100e45be3f1">
+        <source>Field language</source>
+        <target>Field language</target>
+      </trans-unit>
+      <trans-unit id="c18403eaa3188813f628bb7c917f03e8">
+        <source>Filled in</source>
+        <target>Filled in</target>
+      </trans-unit>
+      <trans-unit id="ce2c8aed9c2fa0cfbed56cbda4d8bf07">
+        <source>Empty</source>
+        <target>Empty</target>
+      </trans-unit>
+      <trans-unit id="aaa64ffb7fd7fac45a954fbe05f82a97">
+        <source>Empty languages: %count%</source>
+        <target>Empty languages: %count%</target>
+      </trans-unit>
+      <trans-unit id="521c36a31c2762741cf0f8890cbe05e3">
+        <source>On</source>
+        <target>On</target>
+      </trans-unit>
+      <trans-unit id="d15305d7a4e34e02489c74a5ef542f36">
+        <source>Off</source>
+        <target>Off</target>
+      </trans-unit>
+      <trans-unit id="83cb5b4f508d836f2b84b9e856a4f487">
+        <source>Version %version% available</source>
+        <target>Version %version% available</target>
+      </trans-unit>
+      <trans-unit id="092671d6fbcfa9171424fcc805c6ac4a">
+        <source>Up to date</source>
+        <target>Up to date</target>
+      </trans-unit>
+      <trans-unit id="0d86333ae2b21542e7f43adba70744af">
+        <source>Updates: not checked</source>
+        <target>Updates: not checked</target>
+      </trans-unit>
+      <trans-unit id="b134a801a1a3888498968fc4ea760cf7">
+        <source>Requests</source>
+        <target>Requests</target>
+      </trans-unit>
+      <trans-unit id="35c303f867eb3b334387ef379da75f46">
+        <source>In order</source>
+        <target>In order</target>
+      </trans-unit>
+      <trans-unit id="42a7b2626eae970122e01f65af2f5092">
+        <source>No data</source>
+        <target>No data</target>
+      </trans-unit>
+      <trans-unit id="b5b0332d506bf9219e011fe8c511f62b">
+        <source>last on %date%</source>
+        <target>last on %date%</target>
+      </trans-unit>
+      <trans-unit id="44c6f4910733a118bbfc39eeb20a2adf">
+        <source>none so far</source>
+        <target>none so far</target>
+      </trans-unit>
+      <trans-unit id="6108aae0463b8094e75eee2dddfdb281">
+        <source>New requests</source>
+        <target>New requests</target>
+      </trans-unit>
+      <trans-unit id="7546ab7f811d2d53dfed0fb77fcecc86">
+        <source>in the last 30 days</source>
+        <target>in the last 30 days</target>
+      </trans-unit>
+      <trans-unit id="76fd9e88b9611106117197346642a25e">
+        <source>none in the last 30 days</source>
+        <target>none in the last 30 days</target>
+      </trans-unit>
+      <trans-unit id="dca9d169155a1fded3a7ac58c62fe335">
+        <source>Pages with the widget</source>
+        <target>Pages with the widget</target>
+      </trans-unit>
+      <trans-unit id="d6f5722e464f95d8d6411841b90ee6d2">
+        <source>Needs attention</source>
+        <target>Needs attention</target>
+      </trans-unit>
+      <trans-unit id="fdba4746e8ed1ba8694393b0be6848c3">
+        <source>of %total%</source>
+        <target>of %total%</target>
+      </trans-unit>
+      <trans-unit id="81186805665391a5b95f1b8dcb69e6ee">
+        <source>hidden on every page</source>
+        <target>hidden on every page</target>
+      </trans-unit>
+      <trans-unit id="0b8d92bc19b720bb1065649535463409">
+        <source>Translations</source>
+        <target>Translations</target>
+      </trans-unit>
+      <trans-unit id="b3926b78aabdc6d927fbd91d76cbf28d">
+        <source>missing texts: %languages%</source>
+        <target>missing texts: %languages%</target>
+      </trans-unit>
+      <trans-unit id="c4e3e63951906e09c37b1e2f1f377390">
+        <source>all texts filled in</source>
+        <target>all texts filled in</target>
+      </trans-unit>
+      <trans-unit id="03cfbe002718a78b196bded9f6f86384">
+        <source>Button and bubble</source>
+        <target>Button and bubble</target>
+      </trans-unit>
+      <trans-unit id="c6fc6ab8c511ae871bc89458ededb35b">
+        <source>The label of the button in the corner of the page and the prompt next to it.</source>
+        <target>The label of the button in the corner of the page and the prompt next to it.</target>
+      </trans-unit>
+      <trans-unit id="4ed1dda4f9b92645252a80c329f3f88a">
+        <source>A short label, e.g. "Contact".</source>
+        <target>A short label, e.g. "Contact".</target>
+      </trans-unit>
+      <trans-unit id="792424109a4c9fbd275fbf9d42669a05">
+        <source>Appears once per visit, after the customer scrolls past the first screen. An empty field turns the bubble off.</source>
+        <target>Appears once per visit, after the customer scrolls past the first screen. An empty field turns the bubble off.</target>
+      </trans-unit>
+      <trans-unit id="fa2edd682f45b51ee479317baa9f2123">
+        <source>Contact window</source>
+        <target>Contact window</target>
+      </trans-unit>
+      <trans-unit id="1f49fd3cc94cebf3541dabaacea2ff31">
+        <source>The heading, text and contact details the customer sees after clicking the button.</source>
+        <target>The heading, text and contact details the customer sees after clicking the button.</target>
+      </trans-unit>
+      <trans-unit id="1f8261d17452a959e013666c5df45e07">
+        <source>Phone number</source>
+        <target>Phone number</target>
+      </trans-unit>
+      <trans-unit id="54b8eadc04dc4d4885f7eb9f53b09ad8">
+        <source>The number shows exactly as entered. An empty field hides the row. The phone of the sales department in the shared settings of M4P Core takes precedence.</source>
+        <target>The number shows exactly as entered. An empty field hides the row. The phone of the sales department in the shared settings of M4P Core takes precedence.</target>
+      </trans-unit>
+      <trans-unit id="8b5dd64ab8d0b8158906796b53a200e2">
+        <source>E-mail address</source>
+        <target>E-mail address</target>
+      </trans-unit>
+      <trans-unit id="dfe854a27e4cbdf1054ea58ba89d1afc">
+        <source>An empty field hides the row.</source>
+        <target>An empty field hides the row.</target>
+      </trans-unit>
+      <trans-unit id="c2652da9482f3108f22cc1d1455a075b">
+        <source>Shown only when no hours are entered for the days of the week. An empty field hides the row.</source>
+        <target>Shown only when no hours are entered for the days of the week. An empty field hides the row.</target>
+      </trans-unit>
+      <trans-unit id="a2ae1edbacb1ed7c374018794414608c">
+        <source>Texts of the form in the contact window.</source>
+        <target>Texts of the form in the contact window.</target>
+      </trans-unit>
+      <trans-unit id="688d7b7e49bf765e0680ce7cf5b8a2f1">
+        <source>Heading – call-back</source>
+        <target>Heading – call-back</target>
+      </trans-unit>
+      <trans-unit id="b7d6150b9b167336c97404b7a718a03f">
+        <source>Button – call-back</source>
+        <target>Button – call-back</target>
+      </trans-unit>
+      <trans-unit id="48ce94a6bee22cd3c18fd5d717950468">
+        <source>Heading – reply by e-mail</source>
+        <target>Heading – reply by e-mail</target>
+      </trans-unit>
+      <trans-unit id="2baa82f91e1a919bc752949195347f55">
+        <source>Button – reply by e-mail</source>
+        <target>Button – reply by e-mail</target>
+      </trans-unit>
+      <trans-unit id="f3d2e75f430f768394a3f58c757f527b">
+        <source>Note during opening hours</source>
+        <target>Note during opening hours</target>
+      </trans-unit>
+      <trans-unit id="44e41f22aa02419bbdd6a5c474cd830f">
+        <source>Under the form heading while the desk is open, e.g. when the call-back follows.</source>
+        <target>Under the form heading while the desk is open, e.g. when the call-back follows.</target>
+      </trans-unit>
+      <trans-unit id="84667d54768e370076fc2a3d1bb219f3">
+        <source>Note outside opening hours</source>
+        <target>Note outside opening hours</target>
+      </trans-unit>
+      <trans-unit id="6b9156340c48914a3e5b334956f2dd64">
+        <source>Next to the checkbox the customer has to tick before sending.</source>
+        <target>Next to the checkbox the customer has to tick before sending.</target>
+      </trans-unit>
+      <trans-unit id="bacbd6322d3dc4af402373c31e893075">
+        <source>Shown after the consent text. An empty field: no link.</source>
+        <target>Shown after the consent text. An empty field: no link.</target>
+      </trans-unit>
+      <trans-unit id="9aaec18245eaa9b78c8afb4c5991e8a7">
+        <source>Fill in only when the policy is not a page of the shop, e.g. https://example.com/privacy. The address replaces the page selected above.</source>
+        <target>Fill in only when the policy is not a page of the shop, e.g. https://example.com/privacy. The address replaces the page selected above.</target>
+      </trans-unit>
+      <trans-unit id="2c12b358f72ad9a5a546b2c6245de5f2">
+        <source>What the widget shows</source>
+        <target>What the widget shows</target>
+      </trans-unit>
+      <trans-unit id="4e09cf2d8bc5aeb4e01fe2a666439374">
+        <source>Parts of the button and of the contact window.</source>
+        <target>Parts of the button and of the contact window.</target>
+      </trans-unit>
+      <trans-unit id="a50df3a9d027041ab3905391605fcc4f">
+        <source>Next to the label: whether the desk is open now, or when it opens. Off: the label alone.</source>
+        <target>Next to the label: whether the desk is open now, or when it opens. Off: the label alone.</target>
+      </trans-unit>
+      <trans-unit id="d11e2ec3e8666004cfb4d3f3a00e93e3">
+        <source>Phone in the window</source>
+        <target>Phone in the window</target>
+      </trans-unit>
+      <trans-unit id="954593f39f548eb49b66eae1c9311f29">
+        <source>The number from the Content tab.</source>
+        <target>The number from the Content tab.</target>
+      </trans-unit>
+      <trans-unit id="ca8dd64348e6ea21b0781646dfaf39f1">
+        <source>E-mail address in the window</source>
+        <target>E-mail address in the window</target>
+      </trans-unit>
+      <trans-unit id="70ba1bf4c472c68f542281773c544070">
+        <source>The address from the Content tab.</source>
+        <target>The address from the Content tab.</target>
+      </trans-unit>
+      <trans-unit id="1fd458bd9963308a23bf6188ce93c11e">
+        <source>How the customer leaves their details.</source>
+        <target>How the customer leaves their details.</target>
+      </trans-unit>
+      <trans-unit id="b87ea25a31516d3db63bcaa0eabefb38">
+        <source>Enter from–to, e.g. 7:30-16:00; an empty day means the desk is closed. The button shows whether the desk is open now, in the shop time zone. With no day filled in, the button shows no status and the window shows the opening hours text from the Content tab. The hours of the sales department in M4P Core take precedence when set.</source>
+        <target>Enter from–to, e.g. 7:30-16:00; an empty day means the desk is closed. The button shows whether the desk is open now, in the shop time zone. With no day filled in, the button shows no status and the window shows the opening hours text from the Content tab. The hours of the sales department in M4P Core take precedence when set.</target>
+      </trans-unit>
+      <trans-unit id="e51d6cd96625184c103a1cadf824437d">
+        <source>Exceptions to the hours</source>
+        <target>Exceptions to the hours</target>
+      </trans-unit>
+      <trans-unit id="faa4d9d70582fbcacfc23a702f730c82">
+        <source>One date per line, e.g. 2026-12-24 8:00-12:00 or 2026-12-25 closed. The window shows the next two weeks.</source>
+        <target>One date per line, e.g. 2026-12-24 8:00-12:00 or 2026-12-25 closed. The window shows the next two weeks.</target>
+      </trans-unit>
+      <trans-unit id="3fd80d3849794e8858c7ccda33508b84">
+        <source>Pages where the widget is hidden</source>
+        <target>Pages where the widget is hidden</target>
+      </trans-unit>
+      <trans-unit id="176547402fece1d552f29f72b4ec9b7d">
+        <source>Older submissions are deleted once a day. Enter 0 to keep them until they are deleted by hand.</source>
+        <target>Older submissions are deleted once a day. Enter 0 to keep them until they are deleted by hand.</target>
+      </trans-unit>
+      <trans-unit id="76d32c6473b8d805bd243362abd5ac9a">
+        <source>Last clean-up: %date%.</source>
+        <target>Last clean-up: %date%.</target>
+      </trans-unit>
+      <trans-unit id="9c968186518c16bb1fa231d587dc072e">
+        <source>Notifications and data</source>
+        <target>Notifications and data</target>
+      </trans-unit>
+      <trans-unit id="e2f484a57d1b30c5ebcd2e6c92546e3f">
+        <source>Where the requests go and how long they are kept.</source>
+        <target>Where the requests go and how long they are kept.</target>
+      </trans-unit>
+      <trans-unit id="80480b4c9f22b604c56adcc3faa786e5">
+        <source>Display on the page</source>
+        <target>Display on the page</target>
+      </trans-unit>
+      <trans-unit id="ae0b9ab01d1e1497ad9bd16296bdee64">
+        <source>For themes in which the button collides with other elements.</source>
+        <target>For themes in which the button collides with other elements.</target>
+      </trans-unit>
+      <trans-unit id="3d8903c747d26e56383f36e89d1af1cb">
+        <source>Module stylesheet</source>
+        <target>Module stylesheet</target>
+      </trans-unit>
+      <trans-unit id="7381d487d18845b379422325c0a768d6">
+        <source>Loaded</source>
+        <target>Loaded</target>
+      </trans-unit>
+      <trans-unit id="094370cdeda1c2b4e797f1527db80215">
+        <source>Above the footer</source>
+        <target>Above the footer</target>
+      </trans-unit>
+      <trans-unit id="53f9fe2bb62f643a6b3cb0a61a24bf9f">
+        <source>Add a width</source>
+        <target>Add a width</target>
+      </trans-unit>
+      <trans-unit id="1e5d3c6280975121cd67b1e1e97095f5">
+        <source>Also an empty search or category</source>
+        <target>Also an empty search or category</target>
+      </trans-unit>
+      <trans-unit id="e3b1110842f8e583f49a2153988545de">
+        <source>Applies to the floating button only. The places on the page from the Appearance tab show wherever they are switched on.</source>
+        <target>Applies to the floating button only. The places on the page from the Appearance tab show wherever they are switched on.</target>
+      </trans-unit>
+      <trans-unit id="2ad9d63b69c4a10a5cc9cad923133bc4">
+        <source>Bottom</source>
+        <target>Bottom</target>
+      </trans-unit>
+      <trans-unit id="27295a4b4c536d073bb15d3e0af84c6d">
+        <source>Bottom left corner</source>
+        <target>Bottom left corner</target>
+      </trans-unit>
+      <trans-unit id="170905d21825ae92996194656288948a">
+        <source>Bottom right corner</source>
+        <target>Bottom right corner</target>
+      </trans-unit>
+      <trans-unit id="87b7760f14fbff78d8819291f36ab9a0">
+        <source>Button</source>
+        <target>Button</target>
+      </trans-unit>
+      <trans-unit id="31fdf9c947079fdc0f2be5eb832b5c64">
+        <source>Button in the blocks on the page</source>
+        <target>Button in the blocks on the page</target>
+      </trans-unit>
+      <trans-unit id="7c430f848867c873d118e8400546f1cb">
+        <source>Button in the corner</source>
+        <target>Button in the corner</target>
+      </trans-unit>
+      <trans-unit id="7a00c306bc10849e3e97155492fa5758">
+        <source>Button position</source>
+        <target>Button position</target>
+      </trans-unit>
+      <trans-unit id="80ca11bd3ea71fa66566e91ce887ff1a">
+        <source>Cart – under the summary</source>
+        <target>Cart – under the summary</target>
+      </trans-unit>
+      <trans-unit id="76475fabafa18ef69940e7a020024fc9">
+        <source>Change the widths in M4P Core</source>
+        <target>Change the widths in M4P Core</target>
+      </trans-unit>
+      <trans-unit id="a2df2a37a70286e8b7117ef9854608ec">
+        <source>Choose the corner of the button for every screen width.</source>
+        <target>Choose the corner of the button for every screen width.</target>
+      </trans-unit>
+      <trans-unit id="ac4b55f6b63150bb1a749da16df129f9">
+        <source>Choose the look of each place on the page from the list. Nothing was saved.</source>
+        <target>Choose the look of each place on the page from the list. Nothing was saved.</target>
+      </trans-unit>
+      <trans-unit id="181900dad960beccb34f53c4e0ff4647">
+        <source>Computer</source>
+        <target>Computer</target>
+      </trans-unit>
+      <trans-unit id="a86ac5b32f995c4d0394745a7f92f1fe">
+        <source>Contact button</source>
+        <target>Contact button</target>
+      </trans-unit>
+      <trans-unit id="45671f70ac97ff86643523f29eb4d3b9">
+        <source>Corner</source>
+        <target>Corner</target>
+      </trans-unit>
+      <trans-unit id="10728463225f632b4b75532d2ae70c0e">
+        <source>Delete width</source>
+        <target>Delete width</target>
+      </trans-unit>
+      <trans-unit id="226f864c910d2d82cc723662ddd7641a">
+        <source>Each width applies from its starting width up to the next one. Hiding the button at a width keeps the blocks on the page working.</source>
+        <target>Each width applies from its starting width up to the next one. Hiding the button at a width keeps the blocks on the page working.</target>
+      </trans-unit>
+      <trans-unit id="78c1a2088dd3609b9f014013d776fa6e">
+        <source>Enter the distance of the button from the top or bottom edge from 0 to 400 px, and from the side edge from 0 to 200 px.</source>
+        <target>Enter the distance of the button from the top or bottom edge from 0 to 400 px, and from the side edge from 0 to 200 px.</target>
+      </trans-unit>
+      <trans-unit id="7862ff6b0fafe932a0114b32d8e2e475">
+        <source>Enter the starting width of every screen width as a whole number of pixels from 0 to 3840.</source>
+        <target>Enter the starting width of every screen width as a whole number of pixels from 0 to 3840.</target>
+      </trans-unit>
+      <trans-unit id="3e0200b6b9ca78b8a7c09f92c0436e10">
+        <source>Floating button</source>
+        <target>Floating button</target>
+      </trans-unit>
+      <trans-unit id="4a9823769c240eb7dbd46fa14943d83c">
+        <source>From width</source>
+        <target>From width</target>
+      </trans-unit>
+      <trans-unit id="c5f576655d00fc5c5474804df89581cc">
+        <source>From %width% px – a width of M4P Core</source>
+        <target>From %width% px – a width of M4P Core</target>
+      </trans-unit>
+      <trans-unit id="86c7b9db128f14445359180267ea09ae">
+        <source>Give every screen width a name of up to 32 characters, without the characters &lt; &gt; = { }.</source>
+        <target>Give every screen width a name of up to 32 characters, without the characters &lt; &gt; = { }.</target>
+      </trans-unit>
+      <trans-unit id="7acdf85c69cc3c5305456a293524386e">
+        <source>Hidden</source>
+        <target>Hidden</target>
+      </trans-unit>
+      <trans-unit id="6b6795b93018d558082da3104280311d">
+        <source>In the corner of every page, except the pages hidden in the Behaviour tab</source>
+        <target>In the corner of every page, except the pages hidden in the Behaviour tab</target>
+      </trans-unit>
+      <trans-unit id="ef824444de3750bf7df4b20eb4d215bb">
+        <source>In the line and card blocks from the Appearance tab, e.g. "Leave your number"; opens the contact window on the form. Without the form the button label is used.</source>
+        <target>In the line and card blocks from the Appearance tab, e.g. "Leave your number"; opens the contact window on the form. Without the form the button label is used.</target>
+      </trans-unit>
+      <trans-unit id="122b263c6f089d481e3298f6b05af779">
+        <source>Keep at most 8 screen widths.</source>
+        <target>Keep at most 8 screen widths.</target>
+      </trans-unit>
+      <trans-unit id="945d5e233cf7d6240f6b783b36a374ff">
+        <source>Left</source>
+        <target>Left</target>
+      </trans-unit>
+      <trans-unit id="4f2fac7b928aa8e7d8bc73d99afda243">
+        <source>Look</source>
+        <target>Look</target>
+      </trans-unit>
+      <trans-unit id="49ee3087348e8d44e1feda1917443987">
+        <source>Name</source>
+        <target>Name</target>
+      </trans-unit>
+      <trans-unit id="5831b3944652e7f0812a05cfffa1d530">
+        <source>New width</source>
+        <target>New width</target>
+      </trans-unit>
+      <trans-unit id="3ed50fdaf746322d0916d073ddfea70b">
+        <source>Nothing was saved.</source>
+        <target>Nothing was saved.</target>
+      </trans-unit>
+      <trans-unit id="c4743c0d9e0d5c4cbbe70966c1bcf72b">
+        <source>One screen width has to start at 0 px, so the button has a position on every screen.</source>
+        <target>One screen width has to start at 0 px, so the button has a position on every screen.</target>
+      </trans-unit>
+      <trans-unit id="a3e1a74fdd9e6d0ede3abbc26347a7eb">
+        <source>Only where the theme shows the modules of this place</source>
+        <target>Only where the theme shows the modules of this place</target>
+      </trans-unit>
+      <trans-unit id="468483c47fd52d8799e1652e39303cc0">
+        <source>Page not found (404)</source>
+        <target>Page not found (404)</target>
+      </trans-unit>
+      <trans-unit id="7b9cf007806ed854cd12ab800c8a982b">
+        <source>Place</source>
+        <target>Place</target>
+      </trans-unit>
+      <trans-unit id="78d77a0b8ec57890944b8cfce506b113">
+        <source>Places</source>
+        <target>Places</target>
+      </trans-unit>
+      <trans-unit id="d7b47accc6492e43bceb4ace705fc427">
+        <source>Places on the page</source>
+        <target>Places on the page</target>
+      </trans-unit>
+      <trans-unit id="deb10517653c255364175796ace3553f">
+        <source>Product</source>
+        <target>Product</target>
+      </trans-unit>
+      <trans-unit id="5f8fad71e069b7291a9b52ee57e2777a">
+        <source>Product page – in the help box</source>
+        <target>Product page – in the help box</target>
+      </trans-unit>
+      <trans-unit id="1ac0e9947263e90eccf51e6aa728f822">
+        <source>Product page – under the "Add to cart" button</source>
+        <target>Product page – under the "Add to cart" button</target>
+      </trans-unit>
+      <trans-unit id="92b09c7c48c520c3c55e497875da437c">
+        <source>Right</source>
+        <target>Right</target>
+      </trans-unit>
+      <trans-unit id="7231d1aa9afc9b0899df2e6d5d8f7e3a">
+        <source>Screen width</source>
+        <target>Screen width</target>
+      </trans-unit>
+      <trans-unit id="0c59973cbcfca0b7a88da74e491d9976">
+        <source>Several places can show at once; each opens the same contact window. The cart and the checkout of the theme may already have their own help line – switch the cart place on only when it does not.</source>
+        <target>Several places can show at once; each opens the same contact window. The cart and the checkout of the theme may already have their own help line – switch the cart place on only when it does not.</target>
+      </trans-unit>
+      <trans-unit id="498f79c4c5bbde77f1bceb6c86fd0f6d">
+        <source>Show</source>
+        <target>Show</target>
+      </trans-unit>
+      <trans-unit id="d0791cd84085f45fbefb3522cc91b746">
+        <source>Show the button at this width</source>
+        <target>Show the button at this width</target>
+      </trans-unit>
+      <trans-unit id="a1921ede72e1b8f5c0a39c77ad1865b4">
+        <source>Shown</source>
+        <target>Shown</target>
+      </trans-unit>
+      <trans-unit id="85f5939f6ae3eed1d6f48fbebe2fc2f6">
+        <source>Strip above the header</source>
+        <target>Strip above the header</target>
+      </trans-unit>
+      <trans-unit id="36384a9ea3ec791e6bd4ab6b36f2ff2a">
+        <source>Tablet</source>
+        <target>Tablet</target>
+      </trans-unit>
+      <trans-unit id="a4ffdcf0dc1f31b9acaf295d75b51d00">
+        <source>Top</source>
+        <target>Top</target>
+      </trans-unit>
+      <trans-unit id="948212b1b8619235baeb158c831e87d2">
+        <source>Top left corner</source>
+        <target>Top left corner</target>
+      </trans-unit>
+      <trans-unit id="e1e4dde2bb27555885f91a085ff68c77">
+        <source>Top right corner</source>
+        <target>Top right corner</target>
+      </trans-unit>
+      <trans-unit id="7e004e02de991a04b914d262dfee6dba">
+        <source>Two screen widths start at the same number of pixels – change one of them.</source>
+        <target>Two screen widths start at the same number of pixels – change one of them.</target>
+      </trans-unit>
+      <trans-unit id="f26b2cc97e48786a550a1772eede3d1b">
+        <source>Under the buy box; the help box module may already show a phone there</source>
+        <target>Under the buy box; the help box module may already show a phone there</target>
+      </trans-unit>
+      <trans-unit id="70a0ebf6f62cb504c2fb713da085d8a9">
+        <source>Where the floating button sits at each screen width. Choose the corner on the sketch and enter the distance from the two edges.</source>
+        <target>Where the floating button sits at each screen width. Choose the corner on the sketch and enter the distance from the two edges.</target>
+      </trans-unit>
+      <trans-unit id="4803e6b9e63dabf04de980788d6a13c4">
+        <source>Line</source>
+        <target>Line</target>
+      </trans-unit>
+      <trans-unit id="1d565b9e5303987bb1b1938d5d458bca">
+        <source>Card</source>
+        <target>Card</target>
+      </trans-unit>
+      <trans-unit id="d9a81cc700c164b2bd1211e9bd748887">
+        <source>Button: opens the contact window. Line: phone, today's hours and a link to the form. Card: heading, phone, hours and a button to the form. Themes can also place a block with {widget name='m4p_contactwidget' style='card'} (style: button, line or card) or with the displayM4pContact hook.</source>
+        <target>Button: opens the contact window. Line: phone, today's hours and a link to the form. Card: heading, phone, hours and a button to the form. Themes can also place a block with {widget name='m4p_contactwidget' style='card'} (style: button, line or card) or with the displayM4pContact hook.</target>
       </trans-unit>
     </body>
   </file>

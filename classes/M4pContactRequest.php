@@ -37,6 +37,9 @@ class M4pContactRequest extends ObjectModel
     /** @var string */
     public $page_url;
 
+    /** @var int|null the product of the page the panel was opened on */
+    public $id_product;
+
     /** @var string */
     public $date_add;
 
@@ -48,6 +51,7 @@ class M4pContactRequest extends ObjectModel
             'contact_value' => ['type' => self::TYPE_STRING, 'validate' => 'isGenericName', 'required' => true, 'size' => 191],
             'consent' => ['type' => self::TYPE_BOOL, 'validate' => 'isBool'],
             'id_shop' => ['type' => self::TYPE_INT, 'validate' => 'isUnsignedId'],
+            'id_product' => ['type' => self::TYPE_INT, 'validate' => 'isUnsignedId', 'allow_null' => true],
             'ip_address' => ['type' => self::TYPE_STRING, 'size' => 45],
             'page_url' => ['type' => self::TYPE_STRING, 'size' => 512],
             'date_add' => ['type' => self::TYPE_DATE, 'validate' => 'isDate'],

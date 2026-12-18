@@ -218,6 +218,10 @@
         <source>e.g. name@company.com</source>
         <target>e.g. name@company.com</target>
       </trans-unit>
+      <trans-unit id="34a07cfeac5bc5833f17a6b5c22dd7d1">
+        <source>Leave your number</source>
+        <target>Leave your number</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

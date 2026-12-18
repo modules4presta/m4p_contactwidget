@@ -6,9 +6,11 @@
  * @license   https://opensource.org/licenses/MIT MIT License
  */
 
-/* A theme restyles the widget through these variables; --m4p-contact-offset lifts it above bars fixed to the
-   bottom of a page (a theme sets it per page, the module setting adds a fixed amount on phones). */
-:where(.m4p-contact-widget) {
+/* A theme restyles the widget and the blocks on the page through these variables; --m4p-contact-offset lifts the
+   button above bars fixed to the bottom of a page (a theme sets it per page). The position per screen width comes
+   from the stylesheet the module generates from its settings, loaded after this one; the values here are its
+   defaults. */
+:where(.m4p-contact-widget, .m4p-contact-place) {
     --m4p-cw-ink: #1c1c1a;
     --m4p-cw-on-ink: #fff;
     --m4p-cw-on-ink-2: #d6d1c4;
@@ -494,9 +496,6 @@ a.m4p-contact-widget__channel:hover .m4p-contact-widget__channel-value {
     :where(.m4p-contact-widget) {
         --m4p-cw-edge: 12px;
     }
-    .m4p-contact-widget {
-        bottom: calc(var(--m4p-cw-edge) + var(--m4p-contact-offset) + var(--m4p-contact-offset-mobile, 0px) + env(safe-area-inset-bottom, 0px));
-    }
     .m4p-contact-widget__fab {
         position: relative;
         width: 52px;
@@ -541,4 +540,108 @@ a.m4p-contact-widget__channel:hover .m4p-contact-widget__channel-value {
             }
         }
     }
+}
+
+/* Blocks on the page (product page, cart, footer…): each opens the same panel. */
+.m4p-contact-place {
+    margin: 16px 0;
+    color: var(--m4p-cw-ink);
+    font-size: 15px;
+    line-height: 1.45;
+}
+.m4p-contact-place p {
+    margin: 0;
+}
+.m4p-contact-place__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    white-space: nowrap;
+}
+.m4p-contact-place__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+}
+.m4p-contact-place__phone {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+}
+.m4p-contact-place__phone .m4p-contact-widget__svg {
+    color: var(--m4p-cw-accent);
+}
+.m4p-contact-place__phone:hover {
+    color: var(--m4p-cw-accent);
+}
+.m4p-contact-place__status {
+    color: var(--m4p-cw-text-2);
+    font-size: 14px;
+}
+.m4p-contact-place__status.is-open {
+    color: var(--m4p-cw-ok);
+}
+.m4p-contact-place__link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--m4p-cw-accent);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.m4p-contact-place__link:hover {
+    text-decoration-thickness: 2px;
+}
+.m4p-contact-place__card {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: 18px 20px;
+    border: 1px solid var(--m4p-cw-line-soft);
+    border-radius: var(--m4p-cw-radius);
+    background: var(--m4p-cw-surface);
+}
+.m4p-contact-place__title {
+    font-family: var(--m4p-cw-font-display);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.m4p-contact-place__phone--large {
+    font-family: var(--m4p-cw-font-display);
+    font-size: 20px;
+    line-height: 1.2;
+}
+.m4p-contact-place__hours {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--m4p-cw-text-2);
+}
+.m4p-contact-place__card .m4p-contact-place__button {
+    margin-top: 4px;
+}
+.m4p-contact-place__link:focus-visible,
+.m4p-contact-place__phone:focus-visible {
+    outline: 3px solid var(--m4p-cw-accent);
+    outline-offset: 2px;
+}
+.m4p-contact-place--at-banner {
+    margin: 0;
+    padding: 6px 16px;
+    font-size: 14px;
+}
+.m4p-contact-place--at-banner .m4p-contact-place__line {
+    justify-content: center;
 }

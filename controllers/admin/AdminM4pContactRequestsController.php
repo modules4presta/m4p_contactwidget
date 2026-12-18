@@ -39,6 +39,9 @@ class AdminM4pContactRequestsController extends ModuleAdminController
 
         $shopIds = array_map('intval', Shop::getContextListShopID()) ?: [(int) $this->context->shop->id];
         $this->_where = ' AND a.`id_shop` IN (' . implode(',', $shopIds) . ')';
+        $this->_select = 'pl.`name` AS product_name';
+        $this->_join = ' LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl ON pl.`id_product` = a.`id_product`
+            AND pl.`id_lang` = ' . (int) $this->context->language->id . ' AND pl.`id_shop` = a.`id_shop`';
 
         $this->fields_list = [
             'id_m4p_contact_request' => ['title' => $this->t('ID'), 'align' => 'center', 'class' => 'fixed-width-xs'],
@@ -52,12 +55,17 @@ class AdminM4pContactRequestsController extends ModuleAdminController
             ],
             'contact_value' => ['title' => $this->t('Contact'), 'callback' => 'displayContact'],
             'page_url' => ['title' => $this->t('Page'), 'callback' => 'displayPage'],
+            'product_name' => [
+                'title' => $this->module->getTranslator()->trans('Product', [], 'Modules.M4pcontactwidget.Admin'),
+                'filter_key' => 'pl!name',
+                'callback' => 'displayProduct',
+            ],
             'ip_address' => ['title' => $this->t('IP')],
         ];
 
         if (Shop::isFeatureActive()) {
-            $this->_select = 's.`name` AS shop_name';
-            $this->_join = ' LEFT JOIN `' . _DB_PREFIX_ . 'shop` s ON s.`id_shop` = a.`id_shop`';
+            $this->_select .= ', s.`name` AS shop_name';
+            $this->_join .= ' LEFT JOIN `' . _DB_PREFIX_ . 'shop` s ON s.`id_shop` = a.`id_shop`';
             $this->fields_list['shop_name'] = ['title' => $this->t('Shop'), 'filter_key' => 's!name'];
         }
 
@@ -114,6 +122,24 @@ class AdminM4pContactRequestsController extends ModuleAdminController
         $label = Tools::strlen($value) > 50 ? Tools::substr($value, 0, 50) . '…' : $value;
 
         return '<a href="' . htmlspecialchars($value, ENT_QUOTES) . '" target="_blank" rel="noopener">' . htmlspecialchars($label, ENT_QUOTES) . '</a>';
+    }
+
+    /**
+     * The product the request was sent from, linked to its page in the back office.
+     *
+     * @param string|null $value
+     * @param array<string, mixed> $row
+     */
+    public function displayProduct($value, array $row): string
+    {
+        $idProduct = (int) ($row['id_product'] ?? 0);
+        if ($idProduct <= 0) {
+            return '';
+        }
+        $url = $this->context->link->getAdminLink('AdminProducts', true, ['id_product' => $idProduct, 'updateproduct' => 1], ['id_product' => $idProduct, 'updateproduct' => 1]);
+        $label = (string) $value !== '' ? (string) $value : '#' . $idProduct;
+
+        return '<a href="' . htmlspecialchars($url, ENT_QUOTES) . '">' . htmlspecialchars($label, ENT_QUOTES) . '</a>';
     }
 
     private function t(string $text): string

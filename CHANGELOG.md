@@ -4,6 +4,38 @@ All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the module uses
 [semantic versioning](https://semver.org/).
 
+## [3.7.0] - 2026-12-12
+
+### Added
+
+- **Appearance › Button position**: the corner of the floating button, its distance from the two edges of that corner
+  and whether it shows, per screen width, set on a sketch of the page. The widths are the shared screen widths of
+  `m4p_core` (1.35.0) plus the module's own extra widths, or without `m4p_core` the module's own list (Phone from 0,
+  Tablet from 720 px, Computer from 1200 px). The front reads them from a generated stylesheet loaded after `widget.css`.
+- **Appearance › Places on the page**: besides the floating button, a block under the "Add to cart" button, in the
+  product help box, under the cart summary, in the customer account, on the 404 page, above the footer or in the strip
+  above the header, each as a button, a line or a card; every block opens the same panel. Themes place a block with
+  `{widget name='m4p_contactwidget' style='card'}` or the `displayM4pContact` hook.
+- **Content › Button in the blocks on the page**: the label of the link and the button that open the form.
+- A request sent from a product page keeps the product: a **Product** column in the list of requests and a line in the
+  notification e-mail.
+
+### Changed
+
+- **Hide the widget on** applies to the floating button only.
+- The distance from the bottom on phones is now the bottom distance of the first screen width; the separate setting is
+  gone.
+
+## [3.6.0] - 2026-12-12
+
+### Changed
+
+- New settings page: a header with the version, the module state and links to the documentation, the changelog and
+  the issues; tiles with the submissions, the pages with the widget and the translations; the settings grouped in the
+  tabs Content, Appearance, Behaviour and Advanced; one save bar that counts the changed fields and can discard them; a
+  language picker in multilingual fields that switches every field at once. The page is built with the shared
+  Modules4Presta back office kit.
+
 ## [3.5.2] - 2026-12-07
 
 ### Changed

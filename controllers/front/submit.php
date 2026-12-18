@@ -102,6 +102,7 @@ class M4p_ContactWidgetSubmitModuleFrontController extends ModuleFrontController
         }
 
         $pageUrl = $this->ownUrl((string) Tools::getValue('page_url'));
+        $idProduct = $this->shopProductId((int) Tools::getValue('id_product'));
         // Written and compared with PHP's clock, like every other date PrestaShop stores, so the rate
         // windows do not depend on the time zone of the database session.
         $dateAdd = date('Y-m-d H:i:s');
@@ -113,13 +114,14 @@ class M4p_ContactWidgetSubmitModuleFrontController extends ModuleFrontController
             'id_shop' => (int) $this->context->shop->id,
             'ip_address' => pSQL((string) Tools::getRemoteAddr()),
             'page_url' => pSQL($pageUrl),
+            'id_product' => $idProduct,
             'date_add' => pSQL($dateAdd),
-        ]);
+        ], true);
         if (!$inserted) {
             $this->respond(false, $this->t('The request could not be saved. Please try again.'));
         }
 
-        $this->notifyByEmail($channel, $value, $pageUrl, $dateAdd);
+        $this->notifyByEmail($channel, $value, $pageUrl, $dateAdd, $idProduct);
         $this->module->purgeOldRows();
 
         $this->context->cookie->m4p_contact_last_submit = time();
@@ -131,7 +133,7 @@ class M4p_ContactWidgetSubmitModuleFrontController extends ModuleFrontController
     /**
      * Best effort: the request is already saved, a failed e-mail must not lose it.
      */
-    private function notifyByEmail(string $channel, string $value, string $pageUrl, string $dateAdd): void
+    private function notifyByEmail(string $channel, string $value, string $pageUrl, string $dateAdd, ?int $idProduct): void
     {
         $notifyEmail = (string) Configuration::get(M4p_ContactWidget::CFG_NOTIFY_EMAIL);
         if (!Validate::isEmail($notifyEmail)) {
@@ -156,6 +158,7 @@ class M4p_ContactWidgetSubmitModuleFrontController extends ModuleFrontController
                     '{page_url}' => $pageUrl,
                     '{date_add}' => $dateAdd,
                     '{ip_address}' => (string) Tools::getRemoteAddr(),
+                    '{product_name}' => $idProduct !== null ? (string) Product::getProductName($idProduct, null, $idLang) : '–',
                 ],
                 $notifyEmail,
                 null,
@@ -191,6 +194,22 @@ class M4p_ContactWidgetSubmitModuleFrontController extends ModuleFrontController
         }
 
         return $default;
+    }
+
+    /**
+     * The product the panel was opened on, when it exists in this shop; null otherwise.
+     */
+    private function shopProductId(int $idProduct): ?int
+    {
+        if ($idProduct <= 0) {
+            return null;
+        }
+        $exists = (bool) Db::getInstance()->getValue(
+            'SELECT 1 FROM `' . _DB_PREFIX_ . 'product_shop`
+             WHERE `id_product` = ' . $idProduct . ' AND `id_shop` = ' . (int) $this->context->shop->id
+        );
+
+        return $exists ? $idProduct : null;
     }
 
     private function recentFromAddress(): int
